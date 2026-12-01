@@ -5,3 +5,4 @@ backend/aawaz.db
 frontend/node_modules/
 .claude/
 .env
+frontend/tsconfig.tsbuildinfo
