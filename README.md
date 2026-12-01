@@ -18,16 +18,28 @@ Most of these calls have a gap: "I'll transfer you to the CBI officer", "call ba
 2. **Your call is turned into steps.** AAWAZ marks each step it hears in your own words (claims to be an official, threatens arrest, tells you to keep it secret, and so on). The steps don't depend on language.
 3. **The steps are matched against known scripts.** AAWAZ shows where you are ("step 5 of 8") and **what usually comes next** ("they'll ask you to join a video call, and no police agency does that"). It speaks this back in the language you used.
 4. **The network learns.** If you choose to share, only the step pattern is stored: no words, no number, no amount. When a report contains a step the script didn't have (for example, "asks you to install AnyDesk"), that step is added and the next person is warned about it. A Hindi report protects someone describing the same scam in Kannada.
-5. **Report by voice.** "Help me report this" asks only what the 1930 helpline and cybercrime.gov.in will ask: when, which number, money lost, how you paid, transaction ID. It reads the report back so it's ready to paste. AAWAZ does **not** file anything on your behalf.
+5. **Live coaching on speaker.** With the call on speakerphone, AAWAZ follows it as it happens: the script fills in while the caller talks, and at each step it shows **what to say back**, a question or line that script can't survive ("What's your badge number and station? I'll call the station back myself."). It stays silent, so the caller hears nothing.
+6. **Scam drill.** AAWAZ calls *you* as the scammer, reading the current script aloud in Hindi or English, including steps learned from reports that same day. You answer out loud, each reply is judged, and the call ends either with "you stopped it at step 2 of 9" or "you would have lost ₹48,000 at step 9". Families run it with their parents before a real call ever comes.
+7. **Report by voice.** "Help me report this" asks only what the 1930 helpline and cybercrime.gov.in will ask: when, which number, money lost, how you paid, transaction ID. It reads the report back so it's ready to paste. AAWAZ does **not** file anything on your behalf.
 
 On day one there are no user reports, so the network is seeded with scripts already published in public advisories (digital arrest, KYC/account block, electricity disconnection, SIM block by "TRAI", prize/refund).
 
-## Run it (no Docker, no API keys)
+## Run it (no API keys needed)
+
+**With Docker (one command):**
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8000. No `.env` is needed; `.env.example` lists the optional settings. The first voice recording downloads the on-device speech model once (kept in a volume).
+
+**Without Docker:**
 
 Needs Python 3.10+. The built web interface is included in `frontend/dist`, so Node.js isn't needed to run it.
 
-**Windows:** double-click `run.bat`
-**macOS / Linux:** `./run.sh`
+Windows: double-click `run.bat`
+macOS / Linux: `./run.sh`
 
 This creates `.venv`, installs the requirements, and opens http://localhost:8000.
 
@@ -75,6 +87,8 @@ voice ──► speech to text ──► step extractor ──► script matcher
 
 - **Step extractor** (`backend/app/extract.py`, `lexicon.py`): phrase patterns for 13 step types in English, romanised Hindi, Devanagari and Kannada, written for reported speech ("he said he's from customs", "usne kaha police aayegi"). Negation handling stops "the bank said never share your OTP" from counting as an OTP request. It also pulls out the claimed agency, apps named, amounts and phone numbers.
 - **Matcher** (`matcher.py`): scores a call against each script by weighted step coverage, how much of the script up to your current step you've seen, and step order (longest common subsequence). The claimed agency only breaks ties. A script is a sequence of step codes, so language never enters the match.
+- **Drill** (`drill.py`): turns each step of the live script into a caller line, then judges each reply as resisting, complying or hesitant. Complying at a costly step (payment, OTP, remote app, video) ends the call with what it would have cost.
+- **Counter-lines** (`advice.py`): for each step, one thing to say that a real official would accept and a script can't get past.
 - **Learning**: a shared report adds strong steps (weight ≥ 1) that the script was missing, at the position they occurred. A high-risk call that matches nothing starts a new script.
 - **Privacy**: transcripts are never stored. The `reports` table holds step codes, language and agency type only.
 

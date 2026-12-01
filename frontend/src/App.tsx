@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Analysis, type Heard, type Lang, type ReportState, type ScriptSummary } from "./api";
+import { api, type Analysis, type DrillScript, type Heard, type Judgement, type Lang, type ReportState, type ScriptSummary } from "./api";
 import {
   browserRecognitionSupported, hasVoice, levelOnly, speak, startBrowserRecognition, startRecording, stopSpeaking,
 } from "./speech";
@@ -179,6 +179,7 @@ function ScriptView({ a, shared, onShare, onReport, sharing }: {
                     {s.is_new && <span className="pill pill-new">Added from a report {ago(s.added_at)}</span>}
                   </div>
                   {s.evidence && <div className="step-quote">“{s.evidence}”</div>}
+                  {s.state === "here" && a.advice.say && <div className="step-say"><span>Say this now</span>{a.advice.say.text}</div>}
                   {s.state === "next" && a.advice.prediction && <div className="step-predict">{a.advice.prediction.text}</div>}
                 </div>
               </li>
@@ -198,6 +199,7 @@ function ScriptView({ a, shared, onShare, onReport, sharing }: {
         </>
       )}
 
+      {!m && a.advice.say && a.risk !== "low" && <div className="step-say standalone"><span>Say this now</span>{a.advice.say.text}</div>}
       {!m && a.heard.length > 0 && (
         <ol className="steps">
           {a.heard.map((h, i) => (
@@ -370,6 +372,164 @@ function Network({ scripts }: { scripts: ScriptSummary[] }) {
   );
 }
 
+/* ---------------- scam drill: AAWAZ plays the caller ---------------- */
+type DrillLog = { step: string; line: string; reply: string; j: Judgement };
+
+function Drill({ scripts, engine }: { scripts: ScriptSummary[]; engine: Engine }) {
+  const [scriptId, setScriptId] = useState("digital-arrest");
+  const [lang, setLang] = useState<"hi" | "en">("hi");
+  const [d, setD] = useState<DrillScript | null>(null);
+  const [phase, setPhase] = useState<"pick" | "ringing" | "talking" | "over">("pick");
+  const [idx, setIdx] = useState(0);
+  const [log, setLog] = useState<DrillLog[]>([]);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const listener = useListener(engine === "whisper" && lang === "hi" ? "whisper" : engine, lang);
+
+  const begin = async () => {
+    const s = await api.drill(scriptId, lang);
+    setD(s);
+    setIdx(0);
+    setLog([]);
+    setPhase("ringing");
+  };
+  const say = (i: number, s = d) => s && s.turns[i] && speak(s.turns[i].line, lang);
+  const answerCall = () => { setPhase("talking"); say(0); };
+
+  const reply = async (text: string, hangUp = false) => {
+    if (!d || busy) return;
+    const turn = d.turns[idx];
+    setBusy(true);
+    const j: Judgement = hangUp
+      ? { verdict: "safe", feedback: lang === "hi" ? "फोन काटना सबसे सुरक्षित जवाब है।" : "Hanging up is the safest answer there is.", cost: null, end: true }
+      : await api.judge(turn.step, text, lang);
+    const entry = { step: turn.step, line: turn.line, reply: hangUp ? "(hung up)" : text, j };
+    setLog((l) => [...l, entry]);
+    setTyped("");
+    setBusy(false);
+    if (j.end || idx + 1 >= d.turns.length) {
+      setPhase("over");
+      stopSpeaking();
+      return;
+    }
+    setIdx(idx + 1);
+    speak(j.feedback, lang, () => say(idx + 1));
+  };
+
+  const mic = async () => {
+    if (listener.state === "listening") reply(await listener.stop());
+    else { stopSpeaking(); listener.start(); }
+  };
+
+  const last = log[log.length - 1];
+  const stoppedAt = last && last.j.verdict === "safe" ? log.length : null;
+  const lostAt = last && last.j.cost ? log.length : null;
+  const stepName = (t: string) => STEP_LABELS.find(([k]) => k === t)?.[1] || t;
+
+  return (
+    <section className="panel drill">
+      {phase === "pick" && (
+        <>
+          <h2>Practise a scam call</h2>
+          <p className="script-summary">
+            AAWAZ calls you as the scammer, following a real script, including steps people reported today. Answer out
+            loud as you would on a real call. Families can run this with their parents before a real call ever comes.
+          </p>
+          <div className="drill-pick">
+            <label className="select"><span>Script</span>
+              <select value={scriptId} onChange={(e) => setScriptId(e.target.value)}>
+                {scripts.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+            <label className="select"><span>Caller speaks</span>
+              <select value={lang} onChange={(e) => setLang(e.target.value as "hi" | "en")}>
+                <option value="hi">हिंदी</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <button className="btn btn-primary" onClick={begin}>Start the call</button>
+          </div>
+        </>
+      )}
+
+      {phase === "ringing" && d && (
+        <div className="phone ringing">
+          <div className="phone-caller">+91 98XXX X4417</div>
+          <div className="phone-sub">Incoming call · Unknown number</div>
+          <div className="phone-actions">
+            <button className="round round-red" onClick={() => { setPhase("over"); setLog([]); }}>Decline</button>
+            <button className="round round-green" onClick={answerCall}>Answer</button>
+          </div>
+        </div>
+      )}
+
+      {phase === "talking" && d && (
+        <div className="phone">
+          <div className="phone-caller">"Inspector Rajesh Sharma"</div>
+          <div className="phone-sub">Step {idx + 1} of {d.turns.length} · {d.turns[idx].label}{d.turns[idx].learned ? " · learned from a report" : ""}</div>
+          <ol className="convo">
+            {log.map((x, i) => (
+              <li key={i}>
+                <div className="bubble them" lang={lang}>{x.line}</div>
+                <div className={`bubble you v-${x.j.verdict}`} lang={lang}>{x.reply}</div>
+                <div className={`judge v-${x.j.verdict}`} lang={lang}>{x.j.feedback}</div>
+              </li>
+            ))}
+            <li><div className="bubble them now" lang={lang}>{d.turns[idx].line}
+              <button className="link" onClick={() => say(idx)}>Hear again</button></div></li>
+          </ol>
+          <div className="ask-row">
+            {engine !== "none" && <MicButton size="small" state={listener.state} level={listener.level} onClick={mic} disabled={busy} />}
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Enter" && reply(typed)}
+              placeholder="Answer out loud, or type it" lang={lang} />
+            <button className="btn" onClick={() => reply(typed)} disabled={busy || !typed.trim()}>Reply</button>
+            <button className="round round-red small" onClick={() => reply("", true)} title="Hang up">Hang up</button>
+          </div>
+        </div>
+      )}
+
+      {phase === "over" && (
+        <div className="drill-result">
+          {log.length === 0 ? (
+            <h2>You declined an unknown caller. That works too.</h2>
+          ) : stoppedAt ? (
+            <>
+              <div className="verdict verdict-low"><span className="verdict-dot" />Safe</div>
+              <h2>You stopped the scam at step {stoppedAt} of {d?.turns.length}.</h2>
+              <p className="script-summary">They never got to: {d?.turns.slice(stoppedAt).map((t) => stepName(t.step).toLowerCase()).join(", ") || "nothing left"}.</p>
+            </>
+          ) : lostAt ? (
+            <>
+              <div className="verdict verdict-high"><span className="verdict-dot" />Caught at step {lostAt}</div>
+              <h2>{last.j.cost}</h2>
+              <p className="script-summary">The moment to hang up was earlier. Here's where each answer took the call:</p>
+            </>
+          ) : (
+            <>
+              <div className="verdict verdict-caution"><span className="verdict-dot" />Stayed on to the end</div>
+              <h2>You stayed on the line through the whole script.</h2>
+            </>
+          )}
+          {log.length > 0 && (
+            <ol className="steps">
+              {log.map((x, i) => (
+                <li key={i} className={`step ${x.j.verdict === "safe" ? "step-here" : x.j.verdict === "comply" ? "step-next" : "step-heard"}`}>
+                  <span className="step-num">{i + 1}</span>
+                  <div className="step-body">
+                    <div className="step-title">{stepName(x.step)}</div>
+                    <div className="step-quote" lang={lang}>You said: “{x.reply}”</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="actions"><button className="btn btn-primary" onClick={() => setPhase("pick")}>Practise again</button></div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ---------------- app ---------------- */
 export default function App() {
   const [lang, setLang] = useState<Lang | "auto">("auto");
@@ -384,6 +544,8 @@ export default function App() {
   const [scripts, setScripts] = useState<ScriptSummary[]>([]);
   const [reportsToday, setReportsToday] = useState(0);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"check" | "drill">("check");
+  const [live, setLive] = useState(false);
   const listener = useListener(engine, lang);
   const liveTimer = useRef<number>();
 
@@ -399,7 +561,9 @@ export default function App() {
   }, []);
 
   // Kannada through Whisper is weak, so prefer the browser's recogniser for it when available.
-  const effectiveEngine: Engine = lang === "kn" && engine === "whisper" && browserRecognitionSupported() ? "browser" : engine;
+  // Live coaching needs words as they're spoken, so it uses the browser's streaming recogniser.
+  const effectiveEngine: Engine =
+    (lang === "kn" || live) && engine === "whisper" && browserRecognitionSupported() ? "browser" : engine;
   const effListener = useListener(effectiveEngine, lang);
   const L = effectiveEngine === engine ? listener : effListener;
 
@@ -412,7 +576,7 @@ export default function App() {
       setAnalysis(a);
       setShared(null);
       setReporting(false);
-      speak(a.advice.speech, a.language);
+      if (!live) speak(a.advice.speech, a.language);
     } catch (e) {
       setError("Couldn't analyse that. Is the AAWAZ server running?");
     } finally {
@@ -469,7 +633,8 @@ export default function App() {
   };
 
   const status =
-    L.state === "listening" ? "Listening. Tap again when you're done."
+    L.state === "listening" && live ? "Following the call live. The script fills in as they talk."
+      : L.state === "listening" ? "Listening. Tap again when you're done."
       : L.state === "transcribing" ? "Turning your words into text on this computer…"
         : busy ? "Checking it against known scripts…"
           : effectiveEngine === "none" ? "Speech isn't available in this browser. Type what happened instead."
@@ -482,6 +647,10 @@ export default function App() {
           <span className="wordmark">Aawaz</span>
           <span className="tagline">Describe a suspicious call. Hear what usually comes next.</span>
         </div>
+        <nav className="tabs">
+          <button className={mode === "check" ? "on" : ""} onClick={() => setMode("check")}>Check a call</button>
+          <button className={mode === "drill" ? "on" : ""} onClick={() => { stopSpeaking(); setMode("drill"); refreshNetwork(); }}>Practise a scam call</button>
+        </nav>
         <div className="controls">
           <label className="select">
             <span>I'll speak in</span>
@@ -496,12 +665,21 @@ export default function App() {
         </div>
       </header>
 
+      {mode === "drill" ? (
+        <main className="grid single"><Drill scripts={scripts} engine={engine} /></main>
+      ) : (
       <main className="grid">
         <section className="panel speak">
           <h1>What happened on the call?</h1>
           <div className="mic-wrap">
             <MicButton state={L.state} level={L.level} onClick={toggleMic} disabled={effectiveEngine === "none" || busy} />
             <p className="status">{status}</p>
+            {browserRecognitionSupported() && (
+              <label className="live">
+                <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} disabled={L.state === "listening"} />
+                <span>The call is on speaker right now: follow it live and tell me what to say (silently)</span>
+              </label>
+            )}
             <p className="engine">
               {effectiveEngine === "whisper" ? "Speech recognised on this computer (faster-whisper)" :
                 effectiveEngine === "browser" ? "Speech recognised by your browser" : ""}
@@ -546,6 +724,7 @@ export default function App() {
           <Network scripts={scripts} />
         )}
       </main>
+      )}
 
       <footer className="foot">
         <span>{scripts.length} scripts known · {reportsToday} reports today</span>

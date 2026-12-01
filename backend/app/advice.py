@@ -132,4 +132,79 @@ def build(lang: str, risk: str, match: dict | None, extracted: dict) -> dict:
         lines.append(_t("act_high", lang))
         if "callback" in extracted["sequence"]:
             lines.append(_t("callback", lang))
-    return {"lines": lines, "prediction": prediction, "speech": " ".join(lines)}
+    here = next((s["type"] for s in match["steps"] if s["state"] == "here"), None) if match else (
+        extracted["sequence"][-1] if extracted["sequence"] else None)
+    if here == "callback" and len(extracted["sequence"]) > 1:
+        here = extracted["sequence"][-2]
+    say = {"type": here, "text": counter(here, lang)} if here and counter(here, lang) else None
+    return {"lines": lines, "prediction": prediction, "speech": " ".join(lines), "say": say}
+
+
+# What to say back at each step: a question or line the script can't survive.
+COUNTER = {
+    "authority": {
+        "en": "Ask: \"What's your name, badge number and police station? I'll call the station back myself.\" Real officers are fine with this. Scammers stall or get angry.",
+        "hi": "पूछिए: \"आपका नाम, बैज नंबर और थाना क्या है? मैं थाने पर खुद कॉल करूँगा।\" असली अधिकारी इसका बुरा नहीं मानते, ठग टालते हैं या भड़क जाते हैं।",
+        "kn": "ಕೇಳಿ: \"ನಿಮ್ಮ ಹೆಸರು, ಬ್ಯಾಡ್ಜ್ ಸಂಖ್ಯೆ ಮತ್ತು ಠಾಣೆ ಯಾವುದು? ನಾನೇ ಠಾಣೆಗೆ ಕರೆ ಮಾಡುತ್ತೇನೆ.\" ನಿಜವಾದ ಅಧಿಕಾರಿಗಳು ಒಪ್ಪುತ್ತಾರೆ, ವಂಚಕರು ತಪ್ಪಿಸಿಕೊಳ್ಳುತ್ತಾರೆ.",
+    },
+    "lure": {
+        "en": "Say: \"Then deduct any fee from the prize.\" A real prize never needs you to pay first.",
+        "hi": "कहिए: \"फीस इनाम में से काट लीजिए।\" असली इनाम के लिए पहले पैसे नहीं देने पड़ते।",
+        "kn": "ಹೇಳಿ: \"ಶುಲ್ಕವನ್ನು ಬಹುಮಾನದಿಂದಲೇ ಕಡಿತ ಮಾಡಿ.\" ನಿಜವಾದ ಬಹುಮಾನಕ್ಕೆ ಮೊದಲು ಹಣ ಕೊಡಬೇಕಿಲ್ಲ.",
+    },
+    "problem": {
+        "en": "Say: \"Send the notice in writing. I'll take it to my local police station.\"",
+        "hi": "कहिए: \"नोटिस लिखित में भेजिए, मैं उसे लेकर अपने थाने जाऊँगा।\"",
+        "kn": "ಹೇಳಿ: \"ನೋಟಿಸ್ ಅನ್ನು ಬರಹದಲ್ಲಿ ಕಳುಹಿಸಿ, ನಾನು ನನ್ನ ಠಾಣೆಗೆ ತೆಗೆದುಕೊಂಡು ಹೋಗುತ್ತೇನೆ.\"",
+    },
+    "threat": {
+        "en": "Say: \"Then send the officers to my house. I'll wait.\" Then hang up. Arrests don't happen over the phone.",
+        "hi": "कहिए: \"तो अधिकारियों को घर भेज दीजिए, मैं इंतज़ार करूँगा।\" फिर फोन काट दीजिए। फोन पर गिरफ्तारी नहीं होती।",
+        "kn": "ಹೇಳಿ: \"ಹಾಗಾದರೆ ಅಧಿಕಾರಿಗಳನ್ನು ಮನೆಗೆ ಕಳುಹಿಸಿ, ನಾನು ಕಾಯುತ್ತೇನೆ.\" ನಂತರ ಕರೆ ಕಟ್ ಮಾಡಿ. ಫೋನ್‌ನಲ್ಲಿ ಬಂಧನ ಆಗುವುದಿಲ್ಲ.",
+    },
+    "handoff": {
+        "en": "Say: \"I'll speak to your senior at the police station, in person.\"",
+        "hi": "कहिए: \"आपके सीनियर से मैं थाने जाकर मिलूँगा।\"",
+        "kn": "ಹೇಳಿ: \"ನಿಮ್ಮ ಹಿರಿಯರನ್ನು ನಾನು ಠಾಣೆಯಲ್ಲೇ ಭೇಟಿಯಾಗುತ್ತೇನೆ.\"",
+    },
+    "isolation": {
+        "en": "Say: \"I'm putting my son on the line.\" A real investigation never needs you to hide it from family.",
+        "hi": "कहिए: \"मैं अपने बेटे को फोन देता हूँ।\" असली जांच में परिवार से छिपाने की ज़रूरत नहीं होती।",
+        "kn": "ಹೇಳಿ: \"ನನ್ನ ಮಗನಿಗೆ ಫೋನ್ ಕೊಡುತ್ತೇನೆ.\" ನಿಜವಾದ ತನಿಖೆಯಲ್ಲಿ ಮನೆಯವರಿಂದ ಮುಚ್ಚಿಡುವ ಅಗತ್ಯವಿಲ್ಲ.",
+    },
+    "video": {
+        "en": "Say no and hang up. No police force questions anyone on a video call.",
+        "hi": "मना कीजिए और फोन काटिए। कोई पुलिस वीडियो कॉल पर पूछताछ नहीं करती।",
+        "kn": "ಬೇಡ ಎಂದು ಕರೆ ಕಟ್ ಮಾಡಿ. ಯಾವ ಪೊಲೀಸರೂ ವಿಡಿಯೋ ಕರೆಯಲ್ಲಿ ವಿಚಾರಣೆ ಮಾಡುವುದಿಲ್ಲ.",
+    },
+    "urgency": {
+        "en": "Say: \"I need time. Call me tomorrow.\" Real cases don't expire in thirty minutes.",
+        "hi": "कहिए: \"मुझे समय चाहिए, कल फोन कीजिए।\" असली केस तीस मिनट में खत्म नहीं होते।",
+        "kn": "ಹೇಳಿ: \"ನನಗೆ ಸಮಯ ಬೇಕು, ನಾಳೆ ಕರೆ ಮಾಡಿ.\" ನಿಜವಾದ ಕೇಸ್‌ಗಳು ಮೂವತ್ತು ನಿಮಿಷದಲ್ಲಿ ಮುಗಿಯುವುದಿಲ್ಲ.",
+    },
+    "personal_info": {
+        "en": "Don't share it. Say: \"You already have my details if you're really the police.\"",
+        "hi": "मत बताइए। कहिए: \"अगर आप सच में पुलिस हैं तो मेरी जानकारी आपके पास पहले से है।\"",
+        "kn": "ಹೇಳಬೇಡಿ. ಹೇಳಿ: \"ನೀವು ನಿಜವಾಗಿ ಪೊಲೀಸರಾದರೆ ನನ್ನ ವಿವರ ನಿಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ ಇದೆ.\"",
+    },
+    "remote_app": {
+        "en": "Don't install anything. Hang up.",
+        "hi": "कुछ भी इंस्टॉल मत कीजिए। फोन काट दीजिए।",
+        "kn": "ಏನನ್ನೂ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಬೇಡಿ. ಕರೆ ಕಟ್ ಮಾಡಿ.",
+    },
+    "otp": {
+        "en": "Never read out an OTP. Hang up.",
+        "hi": "ओटीपी कभी मत बताइए। फोन काट दीजिए।",
+        "kn": "ಒಟಿಪಿ ಯಾವತ್ತೂ ಹೇಳಬೇಡಿ. ಕರೆ ಕಟ್ ಮಾಡಿ.",
+    },
+    "payment": {
+        "en": "Say: \"I'll pay only at the court or the police station, against a receipt.\" Then hang up.",
+        "hi": "कहिए: \"मैं पैसे सिर्फ कोर्ट या थाने में रसीद लेकर दूँगा।\" फिर फोन काट दीजिए।",
+        "kn": "ಹೇಳಿ: \"ನಾನು ಕೋರ್ಟ್ ಅಥವಾ ಠಾಣೆಯಲ್ಲೇ ರಸೀದಿ ಪಡೆದು ಹಣ ಕೊಡುತ್ತೇನೆ.\" ನಂತರ ಕರೆ ಕಟ್ ಮಾಡಿ.",
+    },
+}
+
+
+def counter(step: str, lang: str) -> str | None:
+    c = COUNTER.get(step)
+    return (c.get(lang) or c["en"]) if c else None

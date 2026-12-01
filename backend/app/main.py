@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import advice, matcher, report, store, stt
+from . import advice, drill, matcher, report, store, stt
 from .extract import extract
 from .steps import LANGS, label
 
@@ -117,6 +117,25 @@ def report_start(body: ReportStartIn):
 @app.post("/api/report/answer")
 def report_answer(body: ReportAnswerIn):
     return report.answer(body.slots, body.context, body.field, body.answer, body.lang)
+
+
+class JudgeIn(BaseModel):
+    step: str
+    reply: str
+    lang: str = "en"
+
+
+@app.get("/api/drill/{script_id}")
+def drill_script(script_id: str, lang: str = "en"):
+    d = drill.script(script_id, lang)
+    if not d:
+        raise HTTPException(404, "Unknown script")
+    return d
+
+
+@app.post("/api/drill/judge")
+def drill_judge(body: JudgeIn):
+    return drill.judge(body.step, body.reply, body.lang)
 
 
 @app.post("/api/demo/reset")

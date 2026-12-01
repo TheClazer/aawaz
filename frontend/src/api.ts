@@ -14,7 +14,7 @@ export interface Match {
 export interface Analysis {
   language: Lang; risk: "high" | "caution" | "low"; heard: Heard[]; match: Match | null;
   facts: { agency: string | null; apps: string[]; amounts: number[]; phones: string[]; already_paid: boolean };
-  advice: { lines: string[]; speech: string; prediction: { type: string; text: string } | null };
+  advice: { lines: string[]; speech: string; prediction: { type: string; text: string } | null; say: { type: string; text: string } | null };
 }
 export interface ScriptSummary {
   id: string; name: string; summary: string; origin: string; source: string;
@@ -45,9 +45,14 @@ export const api = {
     return (await r.json()) as { text: string; language: string };
   },
   reset: () => post("/api/demo/reset", {}),
+  drill: (id: string, lang: string) => fetch(`/api/drill/${id}?lang=${lang}`).then((r) => r.json()) as Promise<DrillScript>,
+  judge: (step: string, reply: string, lang: string) => post<Judgement>("/api/drill/judge", { step, reply, lang }),
 };
 
 export interface ReportState {
   slots: Record<string, string>; context: Record<string, unknown>; field: string | null; question: string | null;
   retry?: boolean; done?: string; report?: string; money_lost?: boolean; language?: Lang;
 }
+
+export interface DrillScript { id: string; name: string; lang: "en" | "hi"; turns: { step: string; label: string; line: string; learned: boolean }[] }
+export interface Judgement { verdict: "safe" | "comply" | "unsure"; feedback: string; cost: string | null; end: boolean }

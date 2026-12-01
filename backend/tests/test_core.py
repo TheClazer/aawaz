@@ -84,3 +84,19 @@ def test_report_flow():
     s = report.answer(s["slots"], s["context"], "mode", "phonepe", "en")
     s = report.answer(s["slots"], s["context"], "txn", "skip", "en")
     assert s["money_lost"] and "₹48,000" in s["report"] and "UPI" in s["report"]
+
+
+def test_counter_question_for_current_step():
+    r = analyze_text(HINDI, None)
+    assert r["advice"]["say"]["type"] == "isolation"
+
+
+def test_drill_uses_learned_steps_and_judges_replies():
+    from app import drill
+    matcher.learn(extract(ENGLISH)["sequence"], "en", "Customs")
+    d = drill.script("digital-arrest", "hi")
+    assert any(t["step"] == "remote_app" and t["learned"] for t in d["turns"])
+    assert drill.judge("authority", "aapka badge number kya hai, main thane pe call karunga", "hi")["verdict"] == "safe"
+    j = drill.judge("payment", "ok I'll send it", "en")
+    assert j["verdict"] == "comply" and j["end"] and "48,000" in j["cost"]
+    assert drill.judge("handoff", "ji theek hai", "hi") == {**drill.judge("handoff", "ji theek hai", "hi"), "end": False}

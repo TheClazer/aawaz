@@ -144,3 +144,40 @@ button:disabled { cursor: default; opacity: 0.55; }
 
 .foot { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .foot a { color: var(--brick); font-weight: 600; }
+
+/* tabs, live mode */
+.tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.tabs button { border: none; background: none; padding: 7px 14px; border-radius: 7px; color: var(--muted); font-size: 14.5px; }
+.tabs button.on { background: var(--teal); color: #fff; }
+.live { display: flex; gap: 8px; align-items: flex-start; text-align: left; font-size: 13.5px; color: var(--muted); margin: 14px auto 4px; max-width: 34ch; cursor: pointer; }
+.live input { margin-top: 3px; accent-color: var(--teal); }
+.step-say { margin-top: 8px; background: var(--teal-soft); border-radius: 10px; padding: 10px 14px; font-size: 15px; color: var(--teal-dark); }
+.step-say span { display: block; font-size: 12px; font-weight: 600; color: var(--teal); margin-bottom: 2px; }
+.step-say.standalone { margin: 0 0 16px; }
+
+/* drill */
+.grid.single { grid-template-columns: minmax(0, 760px); justify-content: center; }
+.drill-pick { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 18px; }
+.phone { text-align: center; }
+.phone-caller { font-family: var(--serif); font-size: 26px; }
+.phone-sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+.ringing { padding: 30px 0; }
+.ringing .phone-caller { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+.phone-actions { display: flex; justify-content: center; gap: 60px; margin-top: 30px; }
+.round { border: none; color: #fff; border-radius: 999px; padding: 14px 26px; font-weight: 500; }
+.round.small { padding: 9px 16px; font-size: 14px; }
+.round-red { background: var(--brick); }
+.round-green { background: #2f7a45; }
+.convo { list-style: none; padding: 0; margin: 0 0 16px; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.convo li { display: flex; flex-direction: column; gap: 6px; }
+.bubble { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 15.5px; }
+.bubble.them { background: var(--paper); border: 1px solid var(--line); align-self: flex-start; border-bottom-left-radius: 4px; }
+.bubble.them.now { border-color: var(--brick); }
+.bubble.them .link { display: block; margin-top: 4px; font-size: 12.5px; }
+.bubble.you { background: var(--teal); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.bubble.you.v-comply { background: var(--brick); }
+.judge { align-self: flex-end; font-size: 13px; max-width: 80%; text-align: right; color: var(--muted); }
+.judge.v-safe { color: var(--teal); }
+.judge.v-comply { color: var(--brick); }
+.drill-result h2 { margin-top: 4px; }

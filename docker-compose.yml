@@ -1,0 +1,19 @@
+services:
+  aawaz:
+    build:
+      context: .
+      args:
+        WITH_SPEECH: "true"   # set to "false" for a smaller image; the browser's speech recognition is used instead
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - aawaz-data:/data      # scripts and anonymous reports
+      - aawaz-models:/models  # on-device speech model, downloaded once
+    restart: unless-stopped
+
+volumes:
+  aawaz-data:
+  aawaz-models:
