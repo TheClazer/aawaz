@@ -15,6 +15,7 @@ _PAID = [re.compile(p, re.IGNORECASE) for p in lexicon.ALREADY_PAID]
 _NEG_BEFORE = re.compile(lexicon.NEGATION_BEFORE, re.IGNORECASE)
 _NEG_AFTER = re.compile(lexicon.NEGATION_AFTER, re.IGNORECASE)
 
+_SAFETY = re.compile(r"\b(otp|pin|password|cvv)\b|ओटीपी|पिन|ಒಟಿಪಿ|ಓಟಿಪಿ|ಪಿನ್", re.IGNORECASE)
 _HINGLISH = re.compile(
     r"\b(hai|hain|tha|thi|ki|ke|ka|ko|ne|mein|aap|aapke|apke|usne|unhone|bola|boli|kaha|nahi|nahin|mujhe|mera|meri|raha|rahe|wala)\b",
     re.IGNORECASE,
@@ -94,6 +95,8 @@ def extract(text: str) -> dict:
             for m in p.finditer(text):
                 if step in lexicon.NEGATABLE and _negated(text, m.start(), m.end()):
                     continue
+                if step == "isolation" and _SAFETY.search(text[max(0, m.start() - 40):m.end() + 40]):
+                    continue  # "never tell anyone your OTP" is a bank's safety reminder, not isolation
                 if step not in hits or m.start() < hits[step]["start"]:
                     hits[step] = {
                         "step": step,

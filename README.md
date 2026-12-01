@@ -103,6 +103,18 @@ voice ──► speech to text ──► step extractor ──► script matcher
 | Fonts | Newsreader, IBM Plex Sans, Noto Sans Devanagari, Noto Sans Kannada | OFL |
 | Evaluation data (planned) | [BothBosu/scam-dialogue](https://huggingface.co/datasets/BothBosu/scam-dialogue) | Apache-2.0 |
 
+## Measured accuracy
+
+Full method and reproduction steps: [docs/evaluation.md](docs/evaluation.md).
+
+| Test | Result |
+|---|---|
+| Public English dataset ([BothBosu/scam-dialogue](https://huggingface.co/datasets/BothBosu/scam-dialogue), 320 test calls, US-style scams, not tuned on) | precision 0.95, recall 0.82, F1 0.88, false alarms on genuine calls 4% |
+| Hindi / English / Kannada retellings written by the team (36 cases, 12 genuine calls) | 36/36 classified correctly, 24/24 scams matched to the right script, 0 false alarms |
+| How early a script is recognised (`backend/tools/lead_time.py`) | 2-3 steps before the first ask for money, OTP, an app or ID in 4 of 5 scripts; the prize script asks for details at step 2, so there the warning comes at that step |
+
+False alarms found by adversarial testing (a bank saying "never share your OTP", buying a gift card, an office IT helpdesk) are covered by tests. Neither evaluation includes speech-recognition errors.
+
 ## Honest limits
 
 - AAWAZ never hears the call itself. Phones don't let apps capture call audio, and recording someone without consent is a legal problem. You describe the call.

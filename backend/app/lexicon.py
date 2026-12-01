@@ -18,6 +18,10 @@ LATIN = {
         r"electricity (board|department|office)", r"\bbescom\b", r"bijli (vibhag|office|department)",
         r"inspector", r"\bdcp\b", r"\bsho\b", r"officer", r"adhikari", r"afsar", r"thane? se",
         r"government (official|department)", r"sarkari",
+        r"social security administration", r"federal trade commission", r"\bftc\b", r"\birs\b", r"internal revenue",
+        r"(amazon|microsoft|apple|paypal) (refund|customer service|customer support|support|security|technical|tech)",
+        r"(refund|customer service|support|security|technical support|tech support) (department |team )?(of|at|from) (amazon|microsoft|apple|paypal)",
+        r"(from|calling from|with) (the )?(microsoft|apple|paypal)\b",
     ],
     "lure": [
         r"lottery", r"won (a|the)? ?(prize|lottery|car|reward)", r"\bprize\b", r"cash ?back",
@@ -32,6 +36,8 @@ LATIN = {
         r"(account|khata) (is |will be |has been )?(blocked|suspended|frozen|band)",
         r"sim (is |will be )?(blocked|deactivated|band)", r"bill (is )?(unpaid|pending|due|baki|bakaya)",
         r"suspicious (transaction|activity)", r"involved in", r"gair ?kanooni", r"parcel (mein|me|has|had|with|contains?)",
+        r"your (computer|device|system|laptop|pc) (is |has been |was |got |might be |may be )?(infected|hacked|compromised)",
+        r"(unauthori[sz]ed|fraudulent) (transaction|charge|purchase|activity|payment)s?",
     ],
     "threat": [
         r"arrest", r"giraft?aa?r", r"\bjail\b", r"warrant", r"legal action", r"(police|cops) (will|aayegi|ayegi|aa jayegi|will come)",
@@ -64,11 +70,18 @@ LATIN = {
         r"(asked|asking|wanted|needs?|give|tell|share|send|verify)( me)? (for )?(my |your |the )?(aadhaar|aadhar|pan|account|bank|card|debit card|credit card) (number|details|no|card)",
         r"(aadhaar|aadhar|pan|account|card) (number|details)( bhi)? (batao|bataiye|maanga|manga|do|dijiye|bhejo|share kar)",
         r"\bcvv\b", r"bank details",
+        r"(give|tell|provide|confirm|verify|read|need|have|get|ask(ed|ing)? (you )?for)( me| us)? (with )?(your )?(full )?(social security|ssn)( number)?",
+        r"(give|tell|provide|confirm|verify|read|need|have|get)( me| us)? (with )?your (government |national )?(id|identification) (number|card)",
+        r"(give|tell|provide|confirm|verify|read|need|have|get|ask(ed|ing)? (you )?for)( me| us)? (with )?(your |the )?(bank )?(account|routing) number",
     ],
     "remote_app": [
         r"any ?desk", r"team ?viewer", r"quick ?support", r"rust ?desk", r"screen ?shar(e|ing)",
         r"(install|download)(ed)? (an |this |the |one )?(app|apk|application)", r"\bapk\b",
         r"app (download|install)", r"link (pe|par) click", r"click (on )?(the|a|this) link",
+        r"(give|allow|let|grant|asked for|wanted)( me| him| them| us)? (remote|remotely)( access| control)?",
+        r"remote (desktop|control|access) (app|software|tool|session)",
+        r"(give|allow|let|grant)( me| him| them| us)? access (to )?your (computer|device|system|laptop|pc|screen|phone)",
+        r"download(ing|ed)? (this|the|a|our|some|an|that)( \w+)? (software|tool|program|application|app)",
     ],
     "otp": [
         r"\botp\b", r"one ?time password", r"verification code", r"\bupi pin\b", r"\batm pin\b",
@@ -80,6 +93,8 @@ LATIN = {
         r"(rbi|government|secret|supervision) account", r"\bfine\b", r"\bpenalty\b", r"processing fee",
         r"paise? (bhej|transfer|jama|de)", r"(rupaye|rupees?|rs\.?|₹) ?[\d,]* ?(bhej|transfer|jama|pay|de)",
         r"jama kar", r"(asked|demanded|wanted) (me )?(to pay|money|for money|rs|₹)",
+        r"(buy|pay|purchase|send)[^.]{0,25}gift ?cards?[^.]{0,40}(code|number|pin|scratch|read|photo|send)",
+        r"(pay|payment)[^.]{0,15}(in|with|via|through) gift ?cards?",
     ],
     "callback": [
         r"call (you |me )?(back|again)", r"(will|would) call( you| me)? (back|again|later|in)", r"call back",
@@ -167,11 +182,16 @@ ALREADY_PAID = [
 
 # Words that, right around a match, mean the opposite ("he didn't ask for an OTP",
 # "the bank said never share your OTP"). Only applied to the steps listed below.
-NEGATION_BEFORE = r"(didn'?t|did not|never|no one|nobody|not|don'?t|do not)\b[^.]{0,22}$"
-NEGATION_AFTER = r"^[^.।]{0,14}(nahi|nahin|नहीं|नही|ಇಲ್ಲ|ಕೇಳಲಿಲ್ಲ|मत)"
+NEGATION_BEFORE = r"(didn'?t|did not|never|no one|nobody|not|don'?t|do not|kabhi( bhi)?|कभी|ಎಂದಿಗೂ|ಯಾವತ್ತೂ)\b[^.]{0,22}$"
+NEGATION_AFTER = r"^[^.।]{0,14}(nahi|nahin|\bmat\b|नहीं|नही|ಇಲ್ಲ|ಿಲ್ಲ|ಕೇಳಲಿಲ್ಲ|ಹೇಳಬೇಡ|ಬೇಡ|मत)"
 NEGATABLE = {"payment", "otp", "remote_app", "video", "personal_info"}
 
 AGENCIES = [
+    (r"social security administration", "Social Security Administration"),
+    (r"federal trade commission|\bftc\b", "Federal Trade Commission"),
+    (r"\birs\b|internal revenue", "IRS"),
+    (r"microsoft (refund|customer|support|security|technical|tech)|(of|at|from) microsoft\b", "Microsoft (impersonated)"),
+    (r"amazon (refund|customer|support|security)|(department|team) (of|at|from) amazon", "Amazon (impersonated)"),
     (r"cbi|सीबीआई|सीबीआइ|ಸಿಬಿಐ", "CBI"),
     (r"customs?|कस्टम|ಕಸ್ಟಮ್", "Customs"),
     (r"narcotics|\bncb\b|नारकोटिक्स|ಾರ್ಕೋಟಿಕ್ಸ್", "Narcotics bureau"),
