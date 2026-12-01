@@ -1,17 +1,19 @@
 :root {
-  --paper: #f6f4ef;
+  --paper: #f7f4ec;
   --card: #ffffff;
   --ink: #1c2321;
   --muted: #5f6b66;
   --faint: #8b948f;
   --line: #e3dfd5;
-  --teal: #1e5b53;
-  --teal-dark: #164740;
-  --teal-soft: #e4efec;
-  --amber: #96560a;
-  --amber-soft: #fbf0dc;
-  --brick: #9b3524;
-  --brick-soft: #f7e5df;
+  /* signature palette: teal (trust) · saffron (the voice) · paper · brick (danger only) */
+  --teal: #14504a;
+  --teal-dark: #0f3d38;
+  --teal-soft: #e3eeeb;
+  --saffron: #e08a2c;
+  --amber: #a85f12;
+  --amber-soft: #fcefdc;
+  --brick: #a6392a;
+  --brick-soft: #f8e5e0;
   --olive-soft: #eef1e4;
   --serif: "Newsreader", Georgia, serif;
   --sans: "IBM Plex Sans", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
@@ -192,3 +194,18 @@ button:disabled { cursor: default; opacity: 0.55; }
 .report-row { animation: rise 0.35s ease both; }
 .pill-lang { background: var(--teal-soft); color: var(--teal-dark); }
 .dna-compare { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; margin: 0 0 18px; }
+
+/* hero wordmark field */
+.brand { gap: 6px; }
+.hero-field { width: 330px; height: 92px; border-radius: 12px; overflow: hidden; display: flex; align-items: center; }
+.hero-field .wordmark { font-size: 54px; }
+.pipeline { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0 2px; }
+.cta { font-size: 15px; padding: 11px 18px; }
+.mic { background: var(--teal); }
+.mic.is-on { background: var(--brick); }
+.mic.is-on .mic-ring { border-color: var(--saffron); opacity: 0.7; }
+.step-next .step-body { background: var(--amber-soft); }
+.step-next .step-num { border-color: var(--saffron); color: var(--amber); }
+.pill-next { background: var(--saffron); }
+.advice { border-left-color: var(--saffron); }
+.tabs button.on { background: var(--teal); }

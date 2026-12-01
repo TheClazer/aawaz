@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Analysis, type DrillScript, type Heard, type Judgement, type Lang, type ReportState, type ScriptSummary } from "./api";
+import ShapeWaves from "./components/ShapeWaves";
+import CallChip from "./components/CallChip";
+import StarBorder from "./components/StarBorder";
 import {
   browserRecognitionSupported, hasVoice, levelOnly, speak, startBrowserRecognition, startRecording, stopSpeaking,
 } from "./speech";
 
 type Engine = "whisper" | "browser" | "none";
+// Signature palette: deep teal (trust), saffron (the voice / alerts that help), paper, brick (danger only)
+const C = { teal: "#14504A", tealSoft: "#C9DDD8", saffron: "#E08A2C", paper: "#F7F4EC", brick: "#A6392A", ink: "#1B2422" };
+const CHIP = { color: "#1B2422", surfaceColor: "#EDF3F1", progressColor: "#14504A", progressOpacity: 0.14,
+  doneColor: "#14504A", errorColor: "#A6392A", washOpacity: 0.16 };
 const LANG_LABEL: Record<Lang, string> = { en: "English", hi: "हिंदी", kn: "ಕನ್ನಡ" };
 const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi", kn: "Kannada" };
 
@@ -244,7 +251,11 @@ function ScriptView({ a, shared, onShare, onReport, sharing }: {
             </div>
           ) : (
             <div className="share">
-              <button className="btn btn-primary" onClick={onShare} disabled={sharing}>Share the pattern to warn others</button>
+              <StarBorder theme="light" onClick={onShare} disabled={sharing} color={C.saffron} trailColor={C.saffron}
+                backgroundColor={C.teal} textColor="#ffffff" borderColor="rgba(20,80,74,0.35)" radius={10} duration={3.2}
+                glow={0.7} hover="brighten" className="cta">
+                Share the pattern to warn others
+              </StarBorder>
               <span className="fine">Only the steps are shared. Your words, number and amount stay on this device.</span>
             </div>
           )}
@@ -487,7 +498,10 @@ function Drill({ scripts, engine }: { scripts: ScriptSummary[]; engine: Engine }
                 <option value="en">English</option>
               </select>
             </label>
-            <button className="btn btn-primary" onClick={begin}>Start the call</button>
+            <StarBorder theme="light" onClick={begin} color={C.saffron} trailColor={C.saffron} backgroundColor={C.teal}
+              textColor="#ffffff" borderColor="rgba(20,80,74,0.35)" radius={10} duration={3.2} glow={0.7} className="cta">
+              Start the call
+            </StarBorder>
           </div>
         </>
       )}
@@ -586,6 +600,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"check" | "drill">("check");
   const [live, setLive] = useState(false);
+  const [gpuFailed, setGpuFailed] = useState(() => !("gpu" in navigator));
   const listener = useListener(engine, lang);
   const liveTimer = useRef<number>();
 
@@ -688,7 +703,15 @@ export default function App() {
     <div className="page">
       <header className="top">
         <div className="brand">
-          <span className="wordmark">Aawaz</span>
+          <div className="hero-field">
+            {!gpuFailed && (
+              <ShapeWaves text="Aawaz" fontFamily='"Newsreader", Georgia, serif' fontWeight={600} textSize={0.78}
+                shapes="mixed" cellSize={7} dotSize={0.7} color={C.tealSoft} hoverColor={C.saffron}
+                backgroundColor={C.paper} speed={0.6} scale={1.2} brightness={0.45} fade={0.18} glow={0}
+                splashRadius={34} splashStrength={0.5} intro introDuration={1.4} onError={() => setGpuFailed(true)} />
+            )}
+            {gpuFailed && <span className="wordmark">Aawaz</span>}
+          </div>
           <span className="tagline">Describe a suspicious call. Hear what usually comes next.</span>
         </div>
         <nav className="tabs">
@@ -723,6 +746,16 @@ export default function App() {
                 <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} disabled={L.state === "listening"} />
                 <span>The call is on speaker right now: follow it live and tell me what to say (silently)</span>
               </label>
+            )}
+            {(L.state !== "idle" || busy || analysis) && (
+              <div className="pipeline">
+                <CallChip icon="terminal" name="listen" argument={live ? "live" : "mic"} size={30} radius={8}
+                  status={L.state === "listening" ? "running" : text ? "done" : "idle"} expectedMs={8000} {...CHIP} />
+                <CallChip icon="file" name="transcribe" argument={effectiveEngine === "whisper" ? "whisper" : "browser"} size={30} radius={8}
+                  status={L.state === "transcribing" ? "running" : text && L.state !== "listening" ? "done" : "idle"} expectedMs={4000} {...CHIP} />
+                <CallChip icon="search" name="match" argument={`${scripts.length} scripts`} size={30} radius={8}
+                  status={busy ? "running" : analysis && L.state !== "listening" ? "done" : "idle"} expectedMs={600} {...CHIP} />
+              </div>
             )}
             <p className="engine">
               {effectiveEngine === "whisper" ? "Speech recognised on this computer (faster-whisper)" :
