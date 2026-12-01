@@ -3,7 +3,8 @@ services:
     build:
       context: .
       args:
-        WITH_SPEECH: "true"   # set to "false" for a smaller image; the browser's speech recognition is used instead
+        WITH_SPEECH: "true"     # "false" = smaller image; the browser's speech recognition is used instead
+        WHISPER_MODEL: "small"  # downloaded during the build, not at first use
     ports:
       - "8000:8000"
     env_file:
@@ -11,9 +12,7 @@ services:
         required: false
     volumes:
       - aawaz-data:/data      # scripts and anonymous reports
-      - aawaz-models:/models  # on-device speech model, downloaded once
     restart: unless-stopped
 
 volumes:
   aawaz-data:
-  aawaz-models:

@@ -167,6 +167,11 @@ function ScriptView({ a, shared, onShare, onReport, sharing }: {
             )}
           </p>
 
+          <div className="dna-compare">
+            <div className="dna-row"><span className="dna-label">Script</span><Strip types={m.steps.map((x) => x.type)} newOnes={new Set(m.steps.filter((x) => x.is_new).map((x) => x.type))} /></div>
+            <div className="dna-row"><span className="dna-label">Your call</span><Strip types={m.steps.map((x) => x.type)} present={new Set(a.heard.map((h) => h.step))} /></div>
+          </div>
+
           <ol className="steps">
             {m.steps.map((s, i) => (
               <li key={`${s.type}-${i}`} className={`step step-${s.state}`} style={{ animationDelay: `${i * 70}ms` }}>
@@ -343,30 +348,65 @@ function ReportPanel({ text, lang, engine, onClose }: { text: string; lang: Lang
   );
 }
 
-/* ---------------- network overview (idle right side) ---------------- */
+/* ---------------- Scam DNA: scripts as step strips, reports aligned beneath ---------------- */
+const STEP_COLOR: Record<string, string> = {
+  authority: "#3b6e8f", lure: "#7a6a9c", problem: "#a36a3a", threat: "#b4472f", handoff: "#6f7d3a",
+  isolation: "#8c3b5e", video: "#c2410c", urgency: "#b8860b", personal_info: "#4f7f7a", remote_app: "#5b5f9e",
+  otp: "#2f6e9e", payment: "#9b2c2c", callback: "#8b948f",
+};
+const SHORT: Record<string, string> = {
+  authority: "Official", lure: "Prize", problem: "Crime", threat: "Threat", handoff: "Senior", isolation: "Secret",
+  video: "Video", urgency: "Deadline", personal_info: "Details", remote_app: "App", otp: "OTP", payment: "Money", callback: "Call back",
+};
+
+function Strip({ types, present, newOnes }: { types: string[]; present?: Set<string>; newOnes?: Set<string> }) {
+  return (
+    <div className="dna">
+      {types.map((t, i) => {
+        const on = !present || present.has(t);
+        return (
+          <span key={i} className={`gene ${on ? "on" : "off"} ${newOnes?.has(t) ? "fresh" : ""}`}
+            style={on ? { background: STEP_COLOR[t] } : { borderColor: STEP_COLOR[t] }} title={STEP_LABELS.find(([k]) => k === t)?.[1]}>
+            {SHORT[t]}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function Network({ scripts }: { scripts: ScriptSummary[] }) {
+  const reported = scripts.filter((s) => s.recent.length);
+  const order = [...reported, ...scripts.filter((s) => !s.recent.length)];
   return (
     <section className="panel network">
-      <h2>Scripts AAWAZ knows</h2>
+      <h2>Scam DNA</h2>
       <p className="fine">
-        Seeded from public advisories, then extended by what people report. A script is a sequence of steps, so the same
-        scam is recognised in any language.
+        Each script is a sequence of steps. Every report is lined up under the script it matched, step for step, whatever
+        language it was told in. Steps added by reports are outlined in amber.
       </p>
       <ul className="net-list">
-        {scripts.map((s) => (
-          <li key={s.id}>
-            <div className="net-name">
-              {s.name}
-              {s.reports_today > 0 && <span className="pill pill-count">{s.reports_today} today</span>}
-              {s.origin === "reported" && <span className="pill pill-new">From reports</span>}
-            </div>
-            <div className="net-steps">
-              {s.steps.map((st, i) => (
-                <span key={i} className={`chip ${st.source === "reported" ? "chip-new" : ""}`} title={st.label}>{i + 1}. {st.label}</span>
+        {order.map((s) => {
+          const types = s.steps.map((x) => x.type);
+          const fresh = new Set(s.steps.filter((x) => x.source === "reported").map((x) => x.type));
+          return (
+            <li key={s.id}>
+              <div className="net-name">
+                {s.name}
+                {s.reports_today > 0 && <span className="pill pill-count">{s.reports_today} today</span>}
+                {s.languages.map((l) => <span key={l} className="pill pill-lang">{LANG_NAME[l]}</span>)}
+                {s.origin === "reported" && <span className="pill pill-new">From reports</span>}
+              </div>
+              <div className="dna-row"><span className="dna-label">Script</span><Strip types={types} newOnes={fresh} /></div>
+              {s.recent.map((r, i) => (
+                <div className="dna-row report-row" key={i} style={{ animationDelay: `${i * 60}ms` }}>
+                  <span className="dna-label">{LANG_NAME[r.language]} · {ago(r.created_at)}</span>
+                  <Strip types={types} present={new Set(r.sequence)} />
+                </div>
               ))}
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -550,6 +590,10 @@ export default function App() {
   const liveTimer = useRef<number>();
 
   const refreshNetwork = () => api.scripts().then((r) => { setScripts(r.scripts); setReportsToday(r.reports_today); });
+  useEffect(() => {
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") refreshNetwork(); }, 5000);
+    return () => window.clearInterval(t);
+  }, []);
 
   useEffect(() => {
     refreshNetwork();

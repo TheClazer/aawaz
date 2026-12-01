@@ -181,3 +181,14 @@ button:disabled { cursor: default; opacity: 0.55; }
 .judge.v-safe { color: var(--teal); }
 .judge.v-comply { color: var(--brick); }
 .drill-result h2 { margin-top: 4px; }
+
+/* Scam DNA */
+.dna { display: flex; gap: 3px; flex-wrap: nowrap; flex: 1; min-width: 0; }
+.gene { flex: 1 1 0; min-width: 0; text-align: center; font-size: 11.5px; font-weight: 500; color: #fff; padding: 6px 2px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.5px solid transparent; }
+.gene.off { background: var(--card); color: var(--faint); border-style: dashed; opacity: 0.75; }
+.gene.fresh { box-shadow: 0 0 0 2px var(--amber-soft), 0 0 0 3.5px #d79a3a; }
+.dna-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.dna-label { flex: none; width: 118px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.report-row { animation: rise 0.35s ease both; }
+.pill-lang { background: var(--teal-soft); color: var(--teal-dark); }
+.dna-compare { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; margin: 0 0 18px; }

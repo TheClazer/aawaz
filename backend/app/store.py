@@ -65,15 +65,17 @@ def _report_stats(script_id: str) -> dict:
     since = time.time() - 24 * 3600
     with _conn() as c:
         rows = c.execute(
-            "SELECT language, created_at FROM reports WHERE script_id=? ORDER BY created_at", (script_id,)
+            "SELECT language, created_at, sequence, agency FROM reports WHERE script_id=? ORDER BY created_at", (script_id,)
         ).fetchall()
     today = [r for r in rows if r["created_at"] >= since]
     return {
         "reports_total": len(rows),
         "reports_today": len(today),
         "languages": sorted({r["language"] for r in rows}),
-        "first_report": dict(rows[0]) if rows else None,
-        "last_report": dict(rows[-1]) if rows else None,
+        "first_report": {k: rows[0][k] for k in ("language", "created_at")} if rows else None,
+        "recent": [{"language": r["language"], "created_at": r["created_at"], "sequence": json.loads(r["sequence"]),
+                    "agency": r["agency"]} for r in rows[-6:]][::-1],
+        "last_report": {k: rows[-1][k] for k in ("language", "created_at")} if rows else None,
     }
 
 

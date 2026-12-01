@@ -19,6 +19,7 @@ export interface Analysis {
 export interface ScriptSummary {
   id: string; name: string; summary: string; origin: string; source: string;
   steps: { type: string; label: string; source: string }[]; reports_today: number; languages: string[];
+  recent: { language: string; created_at: number; sequence: string[]; agency: string | null }[]; agencies: string[];
 }
 
 async function post<T>(url: string, body: unknown): Promise<T> {

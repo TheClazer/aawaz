@@ -73,7 +73,8 @@ def scripts():
             "id": s["id"], "name": s["name"], "summary": s["summary"], "origin": s["origin"],
             "source": s["source"],
             "steps": [{"type": st["type"], "label": label(st["type"], "en"), "source": st["source"]} for st in s["steps"]],
-            "reports_today": s["reports_today"], "languages": s["languages"],
+            "reports_today": s["reports_today"], "languages": s["languages"], "recent": s["recent"],
+            "agencies": s.get("agencies", []),
         })
     return {**store.totals(), "scripts": out}
 
