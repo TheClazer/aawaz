@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AAWAZ · Pitch deck</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "IBM Plex Sans", system-ui, sans-serif; color: #1c2321; background: #f6f4ef; }
+  .slide { width: 1280px; height: 720px; padding: 64px 80px; page-break-after: always; position: relative; background: #f6f4ef; display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; }
+  h1 { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 46px; line-height: 1.12; margin: 0 0 22px; letter-spacing: -0.01em; max-width: 24ch; }
+  h2 { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 26px; margin: 0 0 10px; color: #164740; }
+  p, li { font-size: 21px; line-height: 1.5; margin: 0 0 10px; }
+  ul { margin: 0; padding-left: 24px; }
+  .kicker { font-size: 16px; color: #1e5b53; font-weight: 600; margin-bottom: 14px; }
+  .muted { color: #5f6b66; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; }
+  .card { background: #fff; border: 1px solid #e3dfd5; border-radius: 14px; padding: 22px 24px; }
+  .card p, .card li { font-size: 18px; }
+  .foot { position: absolute; bottom: 30px; left: 80px; right: 80px; display: flex; justify-content: space-between; font-size: 14px; color: #8b948f; }
+  .brand { font-family: "Newsreader", serif; font-weight: 600; color: #164740; }
+  .steps { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 18px; }
+  .chip { background: #fff; border: 1px solid #e3dfd5; border-radius: 8px; padding: 6px 12px; font-size: 16px; }
+  .chip.here { background: #1e5b53; color: #fff; border-color: #1e5b53; }
+  .chip.next { background: #f7e5df; color: #9b3524; border-color: #e9c3b8; }
+  table { border-collapse: collapse; width: 100%; font-size: 17px; }
+  td, th { text-align: left; padding: 9px 12px; border-bottom: 1px solid #e3dfd5; vertical-align: top; }
+  th { color: #5f6b66; font-weight: 500; }
+  .title { justify-content: center; }
+  .title h1 { font-size: 64px; max-width: 18ch; }
+  .wordmark { font-family: "Newsreader", serif; font-size: 34px; font-weight: 600; color: #164740; margin-bottom: 30px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="wordmark">Aawaz</div>
+  <h1>Describe a suspicious call. Hear what the caller will do next.</h1>
+  <p class="muted">A voice-first guard against phone scams that follow a script. You speak, in Hindi, English or Kannada. AAWAZ tells you where you are in the scam, what's coming, and exactly what to say back.</p>
+  <div class="foot"><span>Build for Bharat · Round 2 · Everyday access for all</span><span>github.com/TheClazer/aawaz</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · The problem</div>
+  <h1>Phone scams don't hack anything. They follow a script.</h1>
+  <div class="cols">
+    <div>
+      <p>"Digital arrest", KYC-block, electricity-cut and fake-customs calls all run the same steps: claim authority, invent a crime, threaten, isolate you, move you to video, then ask for money, an OTP or an app.</p>
+      <p>The words, the language, the number and the "agency" change every week. The steps don't.</p>
+    </div>
+    <div>
+      <p><strong>Most of these calls have a gap.</strong> "I'll transfer you to the CBI officer." "Call back in 10 minutes with your account details." In that gap, people phone a son or daughter and say "someone called saying…".</p>
+      <p>A search engine or chatbot can say "that sounds like a scam". It can't say what <em>this</em> script does next, or that the same script was reported an hour ago in another language.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="brand">Aawaz</span><span>Problem</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · The solution</div>
+  <h1>Speak what happened. AAWAZ matches it to a scam script.</h1>
+  <div class="steps">
+    <span class="chip here">1 Claims to be an official</span><span class="chip here">2 Links you to a crime</span><span class="chip here">3 Threatens arrest</span>
+    <span class="chip here">4 Passes you to a "senior"</span><span class="chip here">5 Says keep it secret · you are here</span>
+    <span class="chip next">6 Video call · likely next</span><span class="chip">7 Aadhaar / bank details</span><span class="chip">8 Demands money</span>
+  </div>
+  <div class="cols3">
+    <div class="card"><h2>Where you are</h2><p>Your words become language-independent steps, matched against known scripts: "step 5 of 8".</p></div>
+    <div class="card"><h2>What comes next</h2><p>"They'll ask you to join a video call. No police force questions anyone on video." Spoken back in your language.</p></div>
+    <div class="card"><h2>What to say</h2><p>A line the script can't survive: "What's your badge number and station? I'll call the station back myself."</p></div>
+  </div>
+  <div class="foot"><span class="brand">Aawaz</span><span>Solution</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · What makes it different</div>
+  <h1>One person's report warns the next person, in any language.</h1>
+  <div class="cols">
+    <div>
+      <p><strong>A network that learns scripts, not phone numbers.</strong> If you choose to share, only the step pattern is stored: no words, no number, no amount. When a report adds a new step ("now asks you to install AnyDesk"), that step joins the script and the next person is warned about it before the scammer gets there.</p>
+      <p>A report made in Hindi protects someone describing the same scam in Kannada, because the script is stored as steps, not words.</p>
+    </div>
+    <div>
+      <p><strong>Scam drill.</strong> AAWAZ calls <em>you</em> as the scammer, using today's live script, in Hindi or English. You answer out loud, every reply is judged, and it ends with "you stopped it at step 2" or "you'd have lost ₹48,000 at step 9". Families rehearse with their parents before a real call comes.</p>
+      <p><strong>Live coaching.</strong> With the call on speaker, the script fills in as the caller talks, and AAWAZ silently shows what to say back.</p>
+      <p><strong>Report by voice.</strong> It asks only what 1930 and cybercrime.gov.in will ask, then reads the report back ready to paste.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="brand">Aawaz</span><span>Differentiation</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">2 · Who it is for</div>
+  <h1>People who get the call, and the family they'd call for help.</h1>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><strong>Primary:</strong> adults over 50 and first-generation smartphone users, who are targeted most by authority-based scams and are least likely to type a long search or complaint.</li>
+        <li><strong>Secondary:</strong> their children, who set AAWAZ up, run the drill with them, and get the call when something feels off.</li>
+        <li><strong>Later:</strong> bank and telecom helpdesks, which can recognise a live script from a customer's description.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>How many</h2>
+      <p>India has over a billion mobile connections and the 1930 helpline and cybercrime.gov.in receive complaints in the lakhs every year, most of them financial fraud. Most incidents are never reported, because the form is long and the person is shaken.</p>
+      <p class="muted">We'll replace these round figures with the latest I4C and NCRB numbers in the final deck.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="brand">Aawaz</span><span>Users</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · What it depends on</div>
+  <h1>Built to run with no paid services, and to degrade gracefully.</h1>
+  <table>
+    <tr><th>Part</th><th>What we use</th><th>If it gets costly or stops working</th></tr>
+    <tr><td>Speech to text</td><td>faster-whisper (open source, runs on the device's CPU) with Silero VAD</td><td>Falls back to the browser's own speech recognition; typing always works</td></tr>
+    <tr><td>Understanding the call</td><td>Our own step extractor: phrase patterns in English, Hinglish, Hindi and Kannada, with negation handling. No AI API.</td><td>Nothing to pay for or lose. Next layer: a small open multilingual embedding model, also self-hosted</td></tr>
+    <tr><td>Script matching and learning</td><td>Our own matcher (weighted step overlap + order) on SQLite</td><td>Runs anywhere; moves to Postgres when the network grows</td></tr>
+    <tr><td>Speaking back</td><td>The device's built-in voices (Hindi, English; Kannada where installed)</td><td>Shows text when a voice is missing; open Indic TTS models can be bundled</td></tr>
+    <tr><td>Seed scripts</td><td>Public advisories (I4C, RBI, TRAI, electricity boards)</td><td>User reports keep the network current</td></tr>
+  </table>
+  <p class="muted" style="margin-top:14px">Limit, stated honestly: AAWAZ never hears the call itself (phones don't allow it, and recording without consent is a legal problem). You describe it, or put it on speaker.</p>
+  <div class="foot"><span class="brand">Aawaz</span><span>Dependencies</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">4 · Launch plan</div>
+  <h1>Families first, then the places scams are already reported.</h1>
+  <div class="cols3">
+    <div class="card"><h2>1 · Families</h2><p>Share the drill: "Practise this with your parents in 3 minutes." Every drill is a share moment in family WhatsApp groups. Start with our own families and college networks in Bengaluru.</p></div>
+    <div class="card"><h2>2 · Communities</h2><p>Resident welfare associations, senior citizen clubs and bank branches already run awareness sessions. The drill gives them something to run live in the room.</p></div>
+    <div class="card"><h2>3 · Institutions</h2><p>Offer the script network to bank helpdesks and cyber cells: they see which scripts are rising, by step and language, without any personal data.</p></div>
+  </div>
+  <p style="margin-top:22px"><strong>Measure:</strong> drills completed, scripts that gained a step from a report, and how often a user who matched a script went on to share or report it.</p>
+  <div class="foot"><span class="brand">Aawaz</span><span>Launch</span></div>
+</section>
+
+<section class="slide title">
+  <div class="wordmark">Aawaz</div>
+  <h1>Different language. Different caller. Same script.</h1>
+  <p class="muted">One person's report warns the next person before the scammer reaches that step.</p>
+  <p class="muted">Code: github.com/TheClazer/aawaz · Live: aawaz-w0ak.onrender.com</p>
+</section>
+
+</body>
+</html>
