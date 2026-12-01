@@ -8,19 +8,53 @@ export function hasVoice(lang: Lang): boolean {
   return speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith(lang));
 }
 
+// Rank installed voices: neural "Natural/Online" voices (Edge: Swara, Neerja, Sapna...) sound human;
+// Google voices (Chrome) come next; anything else is the robotic fallback.
+function voiceScore(v: SpeechSynthesisVoice, lang: Lang): number {
+  const name = v.name.toLowerCase();
+  const l = v.lang.toLowerCase().replace("_", "-");
+  if (!l.startsWith(lang)) return -1;
+  let score = 0;
+  if (l === BCP[lang].toLowerCase()) score += 20;
+  if (/natural|neural|online/.test(name)) score += 100;
+  if (/google/.test(name)) score += 60;
+  if (/swara|neerja|sapna|prabhat|madhur|gagan|aarohi|ananya/.test(name)) score += 15;
+  if (/female|swara|neerja|sapna|aarohi|ananya/.test(name)) score += 5;
+  if (!v.localService) score += 3;
+  return score;
+}
+
+export function bestVoice(lang: Lang): SpeechSynthesisVoice | null {
+  if (!("speechSynthesis" in window)) return null;
+  let best: SpeechSynthesisVoice | null = null;
+  let top = -1;
+  for (const v of speechSynthesis.getVoices()) {
+    const sc = voiceScore(v, lang);
+    if (sc > top) { top = sc; best = v; }
+  }
+  return best;
+}
+
+export function voiceName(lang: Lang): string {
+  return bestVoice(lang)?.name.replace(/^Microsoft /, "").replace(/ - .*$/, "") || "";
+}
+
 export function speak(text: string, lang: Lang, onEnd?: () => void): boolean {
   if (!("speechSynthesis" in window)) return false;
   speechSynthesis.cancel();
-  const voices = speechSynthesis.getVoices();
-  const voice =
-    voices.find((v) => v.lang === BCP[lang]) || voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+  const voice = bestVoice(lang);
   if (!voice && lang !== "en") return false;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = BCP[lang];
-  if (voice) u.voice = voice;
-  u.rate = 0.95;
-  u.onend = () => onEnd?.();
-  speechSynthesis.speak(u);
+  // Sentence by sentence: neural voices phrase better, and long utterances can get cut off.
+  const parts = text.match(/[^.!?।]+[.!?।]?/g)?.map((x) => x.trim()).filter(Boolean) || [text];
+  parts.forEach((part, i) => {
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = BCP[lang];
+    if (voice) u.voice = voice;
+    u.rate = /natural|neural|online/i.test(voice?.name || "") ? 1 : 0.95;
+    u.pitch = 1;
+    if (i === parts.length - 1) u.onend = () => onEnd?.();
+    speechSynthesis.speak(u);
+  });
   return true;
 }
 
@@ -125,3 +159,5 @@ export async function levelOnly(onLevel: (v: number) => void) {
     return () => onLevel(0);
   }
 }
+
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();

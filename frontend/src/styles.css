@@ -209,3 +209,49 @@ button:disabled { cursor: default; opacity: 0.55; }
 .pill-next { background: var(--saffron); }
 .advice { border-left-color: var(--saffron); }
 .tabs button.on { background: var(--teal); }
+
+/* ===== Minimal layout pass: one signature palette, fewer things on screen ===== */
+.top { align-items: center; padding-bottom: 16px; }
+.hero-field { width: 210px; height: 60px; }
+.hero-field .wordmark { font-size: 40px; }
+.tabs { background: transparent; border: none; gap: 2px; padding: 0; }
+.tabs button { border-radius: 0; padding: 8px 14px; border-bottom: 2px solid transparent; color: var(--muted); }
+.tabs button.on { background: transparent; color: var(--teal-dark); border-bottom-color: var(--saffron); font-weight: 500; }
+.controls .select select { padding: 6px 8px; }
+.controls .btn { padding: 7px 14px; }
+
+/* Scam DNA genes: teal = step present, saffron = learned from a report, outline = not heard */
+.gene.on { background: var(--teal) !important; color: #fff; }
+.gene.off { background: transparent !important; border: 1.5px dashed #c9d6d2; color: var(--faint); }
+.gene.fresh { background: var(--saffron) !important; box-shadow: none; }
+
+/* result card */
+.result-head { margin-bottom: 4px; }
+.result-head .verdict { margin-bottom: 8px; }
+.script-name { margin: 0; }
+.subtabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); margin: 14px 0 18px; }
+.subtabs button { background: none; border: none; padding: 8px 0; color: var(--muted); font-size: 14.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subtabs button.on { color: var(--teal-dark); border-bottom-color: var(--saffron); font-weight: 500; }
+.tab-body { animation: rise 0.25s ease both; }
+.say, .coming { border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; font-size: 16px; line-height: 1.5; }
+.say span, .coming span { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+.say { background: var(--teal-soft); color: var(--teal-dark); }
+.say span { color: var(--teal); }
+.coming { background: var(--amber-soft); color: #5a3a12; }
+.coming span { color: var(--amber); }
+.advice { margin: 18px 0 20px; }
+.share { margin-top: 4px; }
+.verdict-caution { background: var(--amber-soft); color: var(--amber); }
+.verdict-low { background: var(--teal-soft); color: var(--teal); }
+.step-here .step-num { background: var(--saffron); border-color: var(--saffron); box-shadow: 0 0 0 4px var(--amber-soft); }
+.pill-here { background: var(--amber-soft); color: var(--amber); }
+.extra { background: var(--amber-soft); }
+
+/* empty state */
+.empty h2 { margin-bottom: 14px; }
+.how { list-style: none; counter-reset: how; padding: 0; margin: 0 0 18px; }
+.how li { counter-increment: how; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.how li::before { content: counter(how); grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; background: var(--teal-soft); color: var(--teal-dark); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.how strong { font-weight: 500; }
+.how span { color: var(--muted); font-size: 14.5px; }
+.report .qa { margin-top: 4px; }

@@ -4,7 +4,7 @@ import ShapeWaves from "./components/ShapeWaves";
 import CallChip from "./components/CallChip";
 import StarBorder from "./components/StarBorder";
 import {
-  browserRecognitionSupported, hasVoice, levelOnly, speak, startBrowserRecognition, startRecording, stopSpeaking,
+  voiceName, browserRecognitionSupported, hasVoice, levelOnly, speak, startBrowserRecognition, startRecording, stopSpeaking,
 } from "./speech";
 
 type Engine = "whisper" | "browser" | "none";
@@ -136,132 +136,108 @@ function ago(ts?: number | null) {
 }
 
 /* ---------------- the script view ---------------- */
-function ScriptView({ a, shared, onShare, onReport, sharing }: {
-  a: Analysis; shared: null | { added_labels: string[]; created: boolean }; onShare: () => void; onReport: () => void; sharing: boolean;
+function ScriptView({ a, shared, onShare, sharing, text, engine }: {
+  a: Analysis; shared: null | { added_labels: string[]; created: boolean }; onShare: () => void; sharing: boolean;
+  text: string; engine: Engine;
 }) {
   const m = a.match;
-  const labelOf = (t: string) => a.heard.find((h) => h.step === t)?.label_en;
+  const [tab, setTab] = useState<"guide" | "script" | "report">("guide");
   const stepLabel: Record<string, string> = Object.fromEntries(STEP_LABELS);
+  const next = m?.steps.find((s) => s.state === "next");
+  const verdict = m ? `Known scam script · step ${m.position} of ${m.total}`
+    : a.risk === "high" ? "Clear warning signs" : a.risk === "caution" ? "Some warning signs" : "No usual scam signs";
+  const rows = m ? m.steps : a.heard.map((h) => ({ type: h.step, state: "heard", evidence: h.evidence as string | null, is_new: false, added_at: 0 }));
   return (
     <section className="panel result">
-      <div className={`verdict verdict-${a.risk}`}>
-        <span className="verdict-dot" />
-        {m ? (
-          <span>Matches a known script · step {m.position} of {m.total}</span>
-        ) : a.risk === "high" ? (
-          <span>Clear warning signs · no known script yet</span>
-        ) : a.risk === "caution" ? (
-          <span>Some warning signs</span>
-        ) : (
-          <span>No usual scam signs heard</span>
-        )}
+      <div className="result-head">
+        <div className={`verdict verdict-${a.risk}`}><span className="verdict-dot" />{verdict}</div>
+        {m && <h2 className="script-name">{m.name}</h2>}
       </div>
+      <nav className="subtabs">
+        <button className={tab === "guide" ? "on" : ""} onClick={() => setTab("guide")}>What to do</button>
+        {rows.length > 0 && <button className={tab === "script" ? "on" : ""} onClick={() => setTab("script")}>The script</button>}
+        {a.risk !== "low" && <button className={tab === "report" ? "on" : ""} onClick={() => setTab("report")}>Report</button>}
+      </nav>
 
-      {m && (
-        <>
-          <h2 className="script-name">{m.name}</h2>
-          <p className="script-summary">{m.summary}</p>
-          <p className="script-meta">
-            {m.origin === "advisory" ? `From ${m.source}` : m.source}
-            {m.reports_today > 0 && (
-              <>
-                {" · "}
-                <strong>{m.reports_today} {m.reports_today === 1 ? "report" : "reports"} today</strong>
-                {m.first_report && m.first_report.language !== a.language && (
-                  <> , first in {LANG_NAME[m.first_report.language]} {ago(m.first_report.created_at)}</>
-                )}
-              </>
+      {tab === "guide" && (
+        <div className="tab-body">
+          {a.advice.say && a.risk !== "low" && <div className="say"><span>Say this now</span>{a.advice.say.text}</div>}
+          {next && a.advice.prediction && (
+            <div className="coming"><span>Likely next · {stepLabel[next.type]}</span>{a.advice.prediction.text}</div>
+          )}
+          <div className="advice" lang={a.language}>
+            <div className="advice-head">
+              <span>Spoken to you{voiceName(a.language) ? ` · ${voiceName(a.language)}` : ""}</span>
+              <button className="link" onClick={() => speak(a.advice.speech, a.language)}>Hear again</button>
+            </div>
+            {a.advice.lines.filter((l) => l !== a.advice.prediction?.text).map((l, i) => <p key={i}>{l}</p>)}
+            {!hasVoice(a.language) && a.language !== "en" && (
+              <p className="note">No {LANG_NAME[a.language]} voice on this device, so the advice is shown as text. Microsoft Edge includes natural Hindi and Kannada voices.</p>
             )}
-          </p>
-
-          <div className="dna-compare">
-            <div className="dna-row"><span className="dna-label">Script</span><Strip types={m.steps.map((x) => x.type)} newOnes={new Set(m.steps.filter((x) => x.is_new).map((x) => x.type))} /></div>
-            <div className="dna-row"><span className="dna-label">Your call</span><Strip types={m.steps.map((x) => x.type)} present={new Set(a.heard.map((h) => h.step))} /></div>
           </div>
+          {a.risk !== "low" && (
+            shared ? (
+              <div className="shared">
+                {shared.created ? "Shared. This new pattern now starts a script others will be warned about."
+                  : shared.added_labels.length ? <>Shared. The script now includes <strong>{shared.added_labels.join(", ")}</strong>, so the next person is warned.</>
+                    : "Shared. Your report is counted for the next person who hears this script."}
+              </div>
+            ) : (
+              <div className="share">
+                <StarBorder theme="light" onClick={onShare} disabled={sharing} color={C.saffron} trailColor={C.saffron}
+                  backgroundColor={C.teal} textColor="#ffffff" borderColor="rgba(20,80,74,0.35)" radius={10} duration={3.2}
+                  glow={0.7} hover="brighten" className="cta">
+                  Share the pattern to warn others
+                </StarBorder>
+                <span className="fine">Only the steps are shared, never your words, number or amount.</span>
+              </div>
+            )
+          )}
+        </div>
+      )}
 
+      {tab === "script" && (
+        <div className="tab-body">
+          {m && (
+            <>
+              <p className="script-summary">{m.summary}</p>
+              <p className="script-meta">
+                {m.origin === "advisory" ? `From ${m.source}` : m.source}
+                {m.reports_today > 0 && <> · <strong>{m.reports_today} {m.reports_today === 1 ? "report" : "reports"} today</strong>
+                  {m.first_report && m.first_report.language !== a.language && <>, first in {LANG_NAME[m.first_report.language]} {ago(m.first_report.created_at)}</>}</>}
+              </p>
+              <div className="dna-compare">
+                <div className="dna-row"><span className="dna-label">Script</span><Strip types={m.steps.map((x) => x.type)} newOnes={new Set(m.steps.filter((x) => x.is_new).map((x) => x.type))} /></div>
+                <div className="dna-row"><span className="dna-label">Your call</span><Strip types={m.steps.map((x) => x.type)} present={new Set(a.heard.map((h) => h.step))} /></div>
+              </div>
+            </>
+          )}
           <ol className="steps">
-            {m.steps.map((s, i) => (
-              <li key={`${s.type}-${i}`} className={`step step-${s.state}`} style={{ animationDelay: `${i * 70}ms` }}>
+            {rows.map((s, i) => (
+              <li key={`${s.type}-${i}`} className={`step step-${s.state}`} style={{ animationDelay: `${i * 60}ms` }}>
                 <span className="step-num">{i + 1}</span>
                 <div className="step-body">
                   <div className="step-title">
-                    {stepLabel[s.type] || labelOf(s.type) || s.type}
+                    {stepLabel[s.type] || s.type}
                     {s.state === "here" && <span className="pill pill-here">You are here</span>}
                     {s.state === "next" && <span className="pill pill-next">Likely next</span>}
                     {s.is_new && <span className="pill pill-new">Added from a report {ago(s.added_at)}</span>}
                   </div>
                   {s.evidence && <div className="step-quote">“{s.evidence}”</div>}
-                  {s.state === "here" && a.advice.say && <div className="step-say"><span>Say this now</span>{a.advice.say.text}</div>}
-                  {s.state === "next" && a.advice.prediction && <div className="step-predict">{a.advice.prediction.text}</div>}
                 </div>
               </li>
             ))}
           </ol>
-
-          {m.extra.length > 0 && !shared && (
+          {m && m.extra.length > 0 && !shared && (
             <div className="extra">
-              <div className="extra-title">Also in your call, not yet in this script</div>
-              {m.extra.map((e) => (
-                <div key={e.type} className="extra-row">
-                  <strong>{stepLabel[e.type]}</strong> <span className="step-quote">“{e.evidence}”</span>
-                </div>
-              ))}
+              <div className="extra-title">In your call, not yet in this script</div>
+              {m.extra.map((e) => <div key={e.type} className="extra-row"><strong>{stepLabel[e.type]}</strong> <span className="step-quote">“{e.evidence}”</span></div>)}
             </div>
           )}
-        </>
-      )}
-
-      {!m && a.advice.say && a.risk !== "low" && <div className="step-say standalone"><span>Say this now</span>{a.advice.say.text}</div>}
-      {!m && a.heard.length > 0 && (
-        <ol className="steps">
-          {a.heard.map((h, i) => (
-            <li key={h.step} className="step step-heard" style={{ animationDelay: `${i * 70}ms` }}>
-              <span className="step-num">{i + 1}</span>
-              <div className="step-body">
-                <div className="step-title">{h.label_en}</div>
-                <div className="step-quote">“{h.evidence}”</div>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      <div className="advice" lang={a.language}>
-        <div className="advice-head">
-          <span>What AAWAZ said</span>
-          <button className="link" onClick={() => speak(a.advice.speech, a.language)}>Hear again</button>
-        </div>
-        {a.advice.lines.map((l, i) => (
-          <p key={i}>{l}</p>
-        ))}
-        {!hasVoice(a.language) && a.language !== "en" && (
-          <p className="note">This device has no {LANG_NAME[a.language]} voice installed, so the advice is shown as text.</p>
-        )}
-      </div>
-
-      {a.risk !== "low" && (
-        <div className="actions">
-          {shared ? (
-            <div className="shared">
-              {shared.created
-                ? "Shared. This is a new pattern, so it now starts a new script others can be warned about."
-                : shared.added_labels.length
-                  ? <>Shared. The script now includes: <strong>{shared.added_labels.join(", ")}</strong>. The next person will be warned about it.</>
-                  : "Shared. The next person who hears this script will see your report counted."}
-            </div>
-          ) : (
-            <div className="share">
-              <StarBorder theme="light" onClick={onShare} disabled={sharing} color={C.saffron} trailColor={C.saffron}
-                backgroundColor={C.teal} textColor="#ffffff" borderColor="rgba(20,80,74,0.35)" radius={10} duration={3.2}
-                glow={0.7} hover="brighten" className="cta">
-                Share the pattern to warn others
-              </StarBorder>
-              <span className="fine">Only the steps are shared. Your words, number and amount stay on this device.</span>
-            </div>
-          )}
-          <button className="btn" onClick={onReport}>Help me report this</button>
         </div>
       )}
+
+      {tab === "report" && <ReportPanel text={text} lang={a.language} engine={engine} onClose={() => setTab("guide")} />}
     </section>
   );
 }
@@ -314,11 +290,7 @@ function ReportPanel({ text, lang, engine, onClose }: { text: string; lang: Lang
   };
 
   return (
-    <section className="panel report">
-      <div className="report-head">
-        <h2>Report this call</h2>
-        <button className="link" onClick={onClose}>Back to the script</button>
-      </div>
+    <section className="tab-body report" data-close={String(Boolean(onClose))}>
       <p className="fine">AAWAZ asks only what the 1930 helpline and cybercrime.gov.in will ask. It does not file anything for you.</p>
       <ol className="qa">
         {rs && Object.entries(rs.slots).filter(([k]) => !log.length && k).map(([k, v]) => (
@@ -377,7 +349,7 @@ function Strip({ types, present, newOnes }: { types: string[]; present?: Set<str
         const on = !present || present.has(t);
         return (
           <span key={i} className={`gene ${on ? "on" : "off"} ${newOnes?.has(t) ? "fresh" : ""}`}
-            style={on ? { background: STEP_COLOR[t] } : { borderColor: STEP_COLOR[t] }} title={STEP_LABELS.find(([k]) => k === t)?.[1]}>
+            title={STEP_LABELS.find(([k]) => k === t)?.[1]}>
             {SHORT[t]}
           </span>
         );
@@ -598,7 +570,7 @@ export default function App() {
   const [scripts, setScripts] = useState<ScriptSummary[]>([]);
   const [reportsToday, setReportsToday] = useState(0);
   const [error, setError] = useState("");
-  const [mode, setMode] = useState<"check" | "drill">("check");
+  const [mode, setMode] = useState<"check" | "drill" | "dna">("check");
   const [live, setLive] = useState(false);
   const [gpuFailed, setGpuFailed] = useState(() => !("gpu" in navigator));
   const listener = useListener(engine, lang);
@@ -712,15 +684,14 @@ export default function App() {
             )}
             {gpuFailed && <span className="wordmark">Aawaz</span>}
           </div>
-          <span className="tagline">Describe a suspicious call. Hear what usually comes next.</span>
         </div>
         <nav className="tabs">
           <button className={mode === "check" ? "on" : ""} onClick={() => setMode("check")}>Check a call</button>
-          <button className={mode === "drill" ? "on" : ""} onClick={() => { stopSpeaking(); setMode("drill"); refreshNetwork(); }}>Practise a scam call</button>
+          <button className={mode === "drill" ? "on" : ""} onClick={() => { stopSpeaking(); setMode("drill"); refreshNetwork(); }}>Practise</button>
+          <button className={mode === "dna" ? "on" : ""} onClick={() => { stopSpeaking(); setMode("dna"); refreshNetwork(); }}>Scam DNA</button>
         </nav>
         <div className="controls">
-          <label className="select">
-            <span>I'll speak in</span>
+          <label className="select" title="The language you'll speak in">
             <select value={lang} onChange={(e) => setLang(e.target.value as Lang | "auto")}>
               <option value="auto">Detect automatically</option>
               <option value="hi">हिंदी (Hindi)</option>
@@ -728,12 +699,14 @@ export default function App() {
               <option value="kn">ಕನ್ನಡ (Kannada)</option>
             </select>
           </label>
-          <button className="btn" onClick={newConversation}>New conversation</button>
+          <button className="btn" onClick={newConversation}>New</button>
         </div>
       </header>
 
       {mode === "drill" ? (
         <main className="grid single"><Drill scripts={scripts} engine={engine} /></main>
+      ) : mode === "dna" ? (
+        <main className="grid single"><Network scripts={scripts} /></main>
       ) : (
       <main className="grid">
         <section className="panel speak">
@@ -793,18 +766,23 @@ export default function App() {
           {error && <p className="error">{error}</p>}
         </section>
 
-        {reporting && analysis ? (
-          <ReportPanel text={text} lang={analysis.language} engine={effectiveEngine} onClose={() => setReporting(false)} />
-        ) : analysis && (analysis.heard.length > 0 || L.state === "idle") ? (
-          <ScriptView a={analysis} shared={shared} onShare={share} onReport={() => setReporting(true)} sharing={sharing} />
+        {analysis && (analysis.heard.length > 0 || L.state === "idle") ? (
+          <ScriptView key={text} a={analysis} shared={shared} onShare={share} sharing={sharing} text={text} engine={effectiveEngine} />
         ) : (
-          <Network scripts={scripts} />
+          <section className="panel empty">
+            <h2>How it works</h2>
+            <ol className="how">
+              <li><strong>Tell it what happened</strong><span>In Hindi, English or Kannada, the way you'd tell family.</span></li>
+              <li><strong>See where you are in the scam</strong><span>Your call is matched step by step to scripts other people reported.</span></li>
+              <li><strong>Hear what comes next, and what to say</strong><span>Before the caller gets there.</span></li>
+            </ol>
+            <p className="fine">{scripts.length} scripts known · {reportsToday} reports today</p>
+          </section>
         )}
       </main>
       )}
 
       <footer className="foot">
-        <span>{scripts.length} scripts known · {reportsToday} reports today</span>
         <span>AAWAZ never records the call itself. You tell it what happened. Only anonymous step patterns are shared, and only if you choose to.</span>
         <span>Lost money? Call <a href="tel:1930">1930</a> now.</span>
       </footer>
