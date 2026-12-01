@@ -1,0 +1,93 @@
+[
+  {
+    "id": "digital-arrest",
+    "name": "Digital arrest (courier, customs or police)",
+    "summary": "A parcel or your Aadhaar is 'linked to a crime'. A fake officer keeps you on a video call and demands money to 'clear your name'.",
+    "source": "Public advisories from I4C, the Ministry of Home Affairs and RBI, 2024-25",
+    "steps": [
+      "authority",
+      "problem",
+      "threat",
+      "handoff",
+      "isolation",
+      "video",
+      "personal_info",
+      "payment"
+    ],
+    "agencies": [
+      "Courier company",
+      "Customs",
+      "Police",
+      "CBI",
+      "Narcotics bureau",
+      "Enforcement Directorate"
+    ]
+  },
+  {
+    "id": "kyc-block",
+    "name": "Bank KYC or account block",
+    "summary": "Your bank account or card will be blocked unless you update KYC now, through a link, an app or an OTP.",
+    "source": "RBI and bank customer advisories",
+    "steps": [
+      "authority",
+      "problem",
+      "threat",
+      "urgency",
+      "remote_app",
+      "otp"
+    ],
+    "agencies": [
+      "Bank",
+      "RBI"
+    ]
+  },
+  {
+    "id": "electricity-cut",
+    "name": "Electricity disconnection",
+    "summary": "Your power will be cut tonight for an unpaid bill unless you call an 'officer' and pay a small amount through an app.",
+    "source": "State electricity board advisories",
+    "steps": [
+      "authority",
+      "problem",
+      "threat",
+      "urgency",
+      "remote_app",
+      "payment"
+    ],
+    "agencies": [
+      "Electricity board"
+    ]
+  },
+  {
+    "id": "sim-trai",
+    "name": "SIM block by 'TRAI'",
+    "summary": "Your number is 'being used for illegal activity' and will be blocked. The call is passed to 'police', who move to video and ask for money.",
+    "source": "TRAI and Department of Telecommunications advisories",
+    "steps": [
+      "authority",
+      "problem",
+      "threat",
+      "handoff",
+      "video",
+      "payment"
+    ],
+    "agencies": [
+      "Telecom regulator (TRAI)",
+      "Police"
+    ]
+  },
+  {
+    "id": "prize-refund",
+    "name": "Prize, refund or cashback",
+    "summary": "You've won a prize or are owed a refund. To receive it you must share details, install an app or read out an OTP.",
+    "source": "Cyber crime awareness material",
+    "steps": [
+      "lure",
+      "personal_info",
+      "remote_app",
+      "otp",
+      "payment"
+    ],
+    "agencies": []
+  }
+]

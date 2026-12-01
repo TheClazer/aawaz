@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+backend/aawaz.db
+frontend/node_modules/
+.claude/
+.env

@@ -1,0 +1,557 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, type Analysis, type Heard, type Lang, type ReportState, type ScriptSummary } from "./api";
+import {
+  browserRecognitionSupported, hasVoice, levelOnly, speak, startBrowserRecognition, startRecording, stopSpeaking,
+} from "./speech";
+
+type Engine = "whisper" | "browser" | "none";
+const LANG_LABEL: Record<Lang, string> = { en: "English", hi: "हिंदी", kn: "ಕನ್ನಡ" };
+const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi", kn: "Kannada" };
+
+const EXAMPLES: { lang: Lang; title: string; text: string }[] = [
+  {
+    lang: "hi",
+    title: "Hindi · courier parcel",
+    text: "मुझे एक कॉल आया, उसने कहा कि वह FedEx कूरियर से है और मेरे नाम पर एक पार्सल में ड्रग्स मिले हैं। फिर कहा पुलिस आएगी और गिरफ्तार करेंगे। फिर कॉल ट्रांसफर कर दिया किसी सीनियर अधिकारी को। उसने कहा किसी को मत बताना और फोन मत काटना। फिर बोला 10 मिनट में दोबारा कॉल करेंगे।",
+  },
+  {
+    lang: "en",
+    title: "English · customs",
+    text: "A man called saying he is from customs. He said a parcel in my name had illegal passports and a case is registered. He told me not to tell anyone and to stay on the line. Then he asked me to install AnyDesk.",
+  },
+  {
+    lang: "kn",
+    title: "Kannada · police",
+    text: "ಒಬ್ಬರು ಕರೆ ಮಾಡಿ ತಾನು ಪೊಲೀಸ್ ಅಧಿಕಾರಿ ಎಂದು ಹೇಳಿದರು. ನಿಮ್ಮ ಹೆಸರಿನಲ್ಲಿ ಮನಿ ಲಾಂಡರಿಂಗ್ ಕೇಸ್ ದಾಖಲಾಗಿದೆ, ಬಂಧನ ಆಗುತ್ತದೆ ಎಂದರು. ಯಾರಿಗೂ ಹೇಳಬೇಡಿ ಎಂದರು.",
+  },
+  {
+    lang: "en",
+    title: "English · a normal bank call",
+    text: "The bank called to say my new credit card has been dispatched and will arrive by Friday. They said never share your OTP with anyone.",
+  },
+];
+
+/* ---------------- listening (on-device Whisper or browser recognition) ---------------- */
+function useListener(engine: Engine, lang: Lang | "auto") {
+  const [level, setLevel] = useState(0);
+  const [state, setState] = useState<"idle" | "listening" | "transcribing">("idle");
+  const stopRef = useRef<null | (() => Promise<string>)>(null);
+
+  const start = useCallback(
+    async (onInterim?: (t: string) => void) => {
+      stopSpeaking();
+      if (engine === "whisper") {
+        const stopRec = await startRecording(setLevel);
+        stopRef.current = async () => {
+          const blob = await stopRec();
+          setState("transcribing");
+          const r = await api.transcribe(blob, lang === "auto" ? undefined : lang);
+          return r.text;
+        };
+      } else {
+        const stopLevel = await levelOnly(setLevel);
+        let resolveFinal: (t: string) => void = () => {};
+        const finalP = new Promise<string>((res) => (resolveFinal = res));
+        const stopRec = startBrowserRecognition(lang, (t, final) => (final ? resolveFinal(t) : onInterim?.(t)), () => stopLevel());
+        stopRef.current = async () => {
+          stopRec();
+          return finalP;
+        };
+      }
+      setState("listening");
+    },
+    [engine, lang],
+  );
+
+  const stop = useCallback(async () => {
+    const f = stopRef.current;
+    stopRef.current = null;
+    if (!f) return "";
+    try {
+      return await f();
+    } finally {
+      setState("idle");
+    }
+  }, []);
+
+  return { level, state, start, stop };
+}
+
+/* ---------------- small pieces ---------------- */
+function MicButton({ state, level, onClick, size = "big", disabled }: {
+  state: string; level: number; onClick: () => void; size?: "big" | "small"; disabled?: boolean;
+}) {
+  const listening = state === "listening";
+  return (
+    <button
+      className={`mic mic-${size} ${listening ? "is-on" : ""}`}
+      onClick={onClick}
+      disabled={disabled || state === "transcribing"}
+      aria-label={listening ? "Stop listening" : "Start speaking"}
+      style={{ ["--lvl" as string]: String(level) }}
+    >
+      <span className="mic-ring" />
+      {listening ? (
+        <svg viewBox="0 0 24 24" width="40%" height="40%"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /></svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="44%" height="44%" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none" />
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+function Transcript({ text, heard }: { text: string; heard: Heard[] }) {
+  const parts: JSX.Element[] = [];
+  let at = 0;
+  [...heard].sort((a, b) => a.start - b.start).forEach((h, i) => {
+    if (h.start < at || h.end > text.length) return;
+    parts.push(<span key={`t${i}`}>{text.slice(at, h.start)}</span>);
+    parts.push(
+      <mark key={`m${i}`} className={`hl hl-${h.step}`} title={h.label_en}>
+        {text.slice(h.start, h.end)}
+      </mark>,
+    );
+    at = h.end;
+  });
+  parts.push(<span key="end">{text.slice(at)}</span>);
+  return <p className="transcript">{parts}</p>;
+}
+
+function ago(ts?: number | null) {
+  if (!ts) return "";
+  const m = Math.round((Date.now() / 1000 - ts) / 60);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  return `${Math.round(m / 60)} h ago`;
+}
+
+/* ---------------- the script view ---------------- */
+function ScriptView({ a, shared, onShare, onReport, sharing }: {
+  a: Analysis; shared: null | { added_labels: string[]; created: boolean }; onShare: () => void; onReport: () => void; sharing: boolean;
+}) {
+  const m = a.match;
+  const labelOf = (t: string) => a.heard.find((h) => h.step === t)?.label_en;
+  const stepLabel: Record<string, string> = Object.fromEntries(STEP_LABELS);
+  return (
+    <section className="panel result">
+      <div className={`verdict verdict-${a.risk}`}>
+        <span className="verdict-dot" />
+        {m ? (
+          <span>Matches a known script · step {m.position} of {m.total}</span>
+        ) : a.risk === "high" ? (
+          <span>Clear warning signs · no known script yet</span>
+        ) : a.risk === "caution" ? (
+          <span>Some warning signs</span>
+        ) : (
+          <span>No usual scam signs heard</span>
+        )}
+      </div>
+
+      {m && (
+        <>
+          <h2 className="script-name">{m.name}</h2>
+          <p className="script-summary">{m.summary}</p>
+          <p className="script-meta">
+            {m.origin === "advisory" ? `From ${m.source}` : m.source}
+            {m.reports_today > 0 && (
+              <>
+                {" · "}
+                <strong>{m.reports_today} {m.reports_today === 1 ? "report" : "reports"} today</strong>
+                {m.first_report && m.first_report.language !== a.language && (
+                  <> , first in {LANG_NAME[m.first_report.language]} {ago(m.first_report.created_at)}</>
+                )}
+              </>
+            )}
+          </p>
+
+          <ol className="steps">
+            {m.steps.map((s, i) => (
+              <li key={`${s.type}-${i}`} className={`step step-${s.state}`} style={{ animationDelay: `${i * 70}ms` }}>
+                <span className="step-num">{i + 1}</span>
+                <div className="step-body">
+                  <div className="step-title">
+                    {stepLabel[s.type] || labelOf(s.type) || s.type}
+                    {s.state === "here" && <span className="pill pill-here">You are here</span>}
+                    {s.state === "next" && <span className="pill pill-next">Likely next</span>}
+                    {s.is_new && <span className="pill pill-new">Added from a report {ago(s.added_at)}</span>}
+                  </div>
+                  {s.evidence && <div className="step-quote">“{s.evidence}”</div>}
+                  {s.state === "next" && a.advice.prediction && <div className="step-predict">{a.advice.prediction.text}</div>}
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          {m.extra.length > 0 && !shared && (
+            <div className="extra">
+              <div className="extra-title">Also in your call, not yet in this script</div>
+              {m.extra.map((e) => (
+                <div key={e.type} className="extra-row">
+                  <strong>{stepLabel[e.type]}</strong> <span className="step-quote">“{e.evidence}”</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {!m && a.heard.length > 0 && (
+        <ol className="steps">
+          {a.heard.map((h, i) => (
+            <li key={h.step} className="step step-heard" style={{ animationDelay: `${i * 70}ms` }}>
+              <span className="step-num">{i + 1}</span>
+              <div className="step-body">
+                <div className="step-title">{h.label_en}</div>
+                <div className="step-quote">“{h.evidence}”</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="advice" lang={a.language}>
+        <div className="advice-head">
+          <span>What AAWAZ said</span>
+          <button className="link" onClick={() => speak(a.advice.speech, a.language)}>Hear again</button>
+        </div>
+        {a.advice.lines.map((l, i) => (
+          <p key={i}>{l}</p>
+        ))}
+        {!hasVoice(a.language) && a.language !== "en" && (
+          <p className="note">This device has no {LANG_NAME[a.language]} voice installed, so the advice is shown as text.</p>
+        )}
+      </div>
+
+      {a.risk !== "low" && (
+        <div className="actions">
+          {shared ? (
+            <div className="shared">
+              {shared.created
+                ? "Shared. This is a new pattern, so it now starts a new script others can be warned about."
+                : shared.added_labels.length
+                  ? <>Shared. The script now includes: <strong>{shared.added_labels.join(", ")}</strong>. The next person will be warned about it.</>
+                  : "Shared. The next person who hears this script will see your report counted."}
+            </div>
+          ) : (
+            <div className="share">
+              <button className="btn btn-primary" onClick={onShare} disabled={sharing}>Share the pattern to warn others</button>
+              <span className="fine">Only the steps are shared. Your words, number and amount stay on this device.</span>
+            </div>
+          )}
+          <button className="btn" onClick={onReport}>Help me report this</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const STEP_LABELS: [string, string][] = [
+  ["authority", "Claims to be an official"],
+  ["lure", "Offers a prize, refund or reward"],
+  ["problem", "Says you're linked to a crime or a problem"],
+  ["threat", "Threatens arrest, a case or a cut-off"],
+  ["handoff", "Passes you to a 'senior officer'"],
+  ["isolation", "Tells you to keep it secret and stay on the line"],
+  ["video", "Moves you to a video call and keeps you on camera"],
+  ["urgency", "Gives you a very short deadline"],
+  ["personal_info", "Asks for Aadhaar, PAN or bank details"],
+  ["remote_app", "Asks you to install an app or share your screen"],
+  ["otp", "Asks for an OTP or PIN"],
+  ["payment", "Demands money to 'verify' you or settle it"],
+  ["callback", "Says they'll call back"],
+];
+
+/* ---------------- report Q&A ---------------- */
+function ReportPanel({ text, lang, engine, onClose }: { text: string; lang: Lang; engine: Engine; onClose: () => void }) {
+  const [rs, setRs] = useState<ReportState | null>(null);
+  const [log, setLog] = useState<{ q: string; a: string }[]>([]);
+  const [typed, setTyped] = useState("");
+  const [copied, setCopied] = useState(false);
+  const listener = useListener(engine, lang);
+
+  useEffect(() => {
+    api.reportStart(text, lang).then((s) => {
+      setRs(s);
+      if (s.question) speak(s.question, lang);
+    });
+  }, [text, lang]);
+
+  const submit = async (answer: string) => {
+    if (!rs || !rs.field || !answer.trim()) return;
+    const q = rs.question || "";
+    const next = await api.reportAnswer(rs, answer, lang);
+    setLog((l) => [...l, { q, a: answer }]);
+    setRs(next);
+    setTyped("");
+    if (next.question) speak(next.question, lang);
+    else if (next.done) speak(next.done, lang);
+  };
+
+  const toggleMic = async () => {
+    if (listener.state === "listening") submit(await listener.stop());
+    else listener.start();
+  };
+
+  return (
+    <section className="panel report">
+      <div className="report-head">
+        <h2>Report this call</h2>
+        <button className="link" onClick={onClose}>Back to the script</button>
+      </div>
+      <p className="fine">AAWAZ asks only what the 1930 helpline and cybercrime.gov.in will ask. It does not file anything for you.</p>
+      <ol className="qa">
+        {rs && Object.entries(rs.slots).filter(([k]) => !log.length && k).map(([k, v]) => (
+          <li key={k} className="qa-row qa-pre"><span className="qa-q">From your description: {k === "number" ? "caller's number" : k}</span><span className="qa-a">{v}</span></li>
+        ))}
+        {log.map((x, i) => (
+          <li key={i} className="qa-row"><span className="qa-q">{x.q}</span><span className="qa-a">{x.a}</span></li>
+        ))}
+      </ol>
+      {rs?.question && (
+        <div className="ask" lang={lang}>
+          <p className="ask-q">{rs.retry ? "Sorry, I didn't catch that. " : ""}{rs.question}</p>
+          <div className="ask-row">
+            {engine !== "none" && <MicButton size="small" state={listener.state} level={listener.level} onClick={toggleMic} />}
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit(typed)}
+              placeholder="Or type the answer" />
+            <button className="btn" onClick={() => submit(typed)}>Next</button>
+          </div>
+        </div>
+      )}
+      {rs?.report && (
+        <div className="final">
+          <p lang={lang}>{rs.done}</p>
+          <pre className="report-text">{rs.report}</pre>
+          <div className="actions">
+            <a className="btn btn-primary" href="tel:1930">Call 1930</a>
+            <button className="btn" onClick={() => { navigator.clipboard.writeText(rs.report || ""); setCopied(true); }}>
+              {copied ? "Copied" : "Copy report"}
+            </button>
+            <a className="btn" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">cybercrime.gov.in</a>
+            {!rs.money_lost && (
+              <a className="btn" href="https://sancharsaathi.gov.in" target="_blank" rel="noreferrer">Sanchar Saathi (Chakshu)</a>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------------- network overview (idle right side) ---------------- */
+function Network({ scripts }: { scripts: ScriptSummary[] }) {
+  return (
+    <section className="panel network">
+      <h2>Scripts AAWAZ knows</h2>
+      <p className="fine">
+        Seeded from public advisories, then extended by what people report. A script is a sequence of steps, so the same
+        scam is recognised in any language.
+      </p>
+      <ul className="net-list">
+        {scripts.map((s) => (
+          <li key={s.id}>
+            <div className="net-name">
+              {s.name}
+              {s.reports_today > 0 && <span className="pill pill-count">{s.reports_today} today</span>}
+              {s.origin === "reported" && <span className="pill pill-new">From reports</span>}
+            </div>
+            <div className="net-steps">
+              {s.steps.map((st, i) => (
+                <span key={i} className={`chip ${st.source === "reported" ? "chip-new" : ""}`} title={st.label}>{i + 1}. {st.label}</span>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------------- app ---------------- */
+export default function App() {
+  const [lang, setLang] = useState<Lang | "auto">("auto");
+  const [engine, setEngine] = useState<Engine>("none");
+  const [text, setText] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [shared, setShared] = useState<null | { added_labels: string[]; created: boolean }>(null);
+  const [sharing, setSharing] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [scripts, setScripts] = useState<ScriptSummary[]>([]);
+  const [reportsToday, setReportsToday] = useState(0);
+  const [error, setError] = useState("");
+  const listener = useListener(engine, lang);
+  const liveTimer = useRef<number>();
+
+  const refreshNetwork = () => api.scripts().then((r) => { setScripts(r.scripts); setReportsToday(r.reports_today); });
+
+  useEffect(() => {
+    refreshNetwork();
+    api.health().then((h) => {
+      if (h.whisper) setEngine("whisper");
+      else if (browserRecognitionSupported()) setEngine("browser");
+    }).catch(() => browserRecognitionSupported() && setEngine("browser"));
+    if ("speechSynthesis" in window) speechSynthesis.getVoices();
+  }, []);
+
+  // Kannada through Whisper is weak, so prefer the browser's recogniser for it when available.
+  const effectiveEngine: Engine = lang === "kn" && engine === "whisper" && browserRecognitionSupported() ? "browser" : engine;
+  const effListener = useListener(effectiveEngine, lang);
+  const L = effectiveEngine === engine ? listener : effListener;
+
+  const finalize = async (t: string, hint?: Lang) => {
+    if (!t.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const a = await api.analyze(t, hint || (lang === "auto" ? undefined : lang));
+      setAnalysis(a);
+      setShared(null);
+      setReporting(false);
+      speak(a.advice.speech, a.language);
+    } catch (e) {
+      setError("Couldn't analyse that. Is the AAWAZ server running?");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleMic = async () => {
+    if (L.state === "listening") {
+      try {
+        const t = await L.stop();
+        setText(t);
+        await finalize(t);
+      } catch {
+        setError("Couldn't transcribe that recording. Try again, or type it.");
+      }
+    } else {
+      setText("");
+      setAnalysis(null);
+      setShared(null);
+      setReporting(false);
+      try {
+        await L.start((interim) => {
+          setText(interim);
+          window.clearTimeout(liveTimer.current);
+          liveTimer.current = window.setTimeout(() => {
+            api.analyze(interim, lang === "auto" ? undefined : lang).then((a) => setAnalysis(a)).catch(() => {});
+          }, 700);
+        });
+      } catch {
+        setError("Microphone access was blocked. Allow it in the browser, or type what happened.");
+      }
+    }
+  };
+
+  const share = async () => {
+    if (!text) return;
+    setSharing(true);
+    const r = await api.share(text, analysis?.language);
+    setShared({ added_labels: r.added_labels, created: r.created });
+    setAnalysis(r.analysis);
+    setSharing(false);
+    refreshNetwork();
+  };
+
+  const newConversation = () => {
+    stopSpeaking();
+    setText("");
+    setAnalysis(null);
+    setShared(null);
+    setReporting(false);
+    setTyping(false);
+    refreshNetwork();
+  };
+
+  const status =
+    L.state === "listening" ? "Listening. Tap again when you're done."
+      : L.state === "transcribing" ? "Turning your words into text on this computer…"
+        : busy ? "Checking it against known scripts…"
+          : effectiveEngine === "none" ? "Speech isn't available in this browser. Type what happened instead."
+            : "Tap and tell me what the caller said, the way you'd tell family.";
+
+  return (
+    <div className="page">
+      <header className="top">
+        <div className="brand">
+          <span className="wordmark">Aawaz</span>
+          <span className="tagline">Describe a suspicious call. Hear what usually comes next.</span>
+        </div>
+        <div className="controls">
+          <label className="select">
+            <span>I'll speak in</span>
+            <select value={lang} onChange={(e) => setLang(e.target.value as Lang | "auto")}>
+              <option value="auto">Detect automatically</option>
+              <option value="hi">हिंदी (Hindi)</option>
+              <option value="en">English</option>
+              <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            </select>
+          </label>
+          <button className="btn" onClick={newConversation}>New conversation</button>
+        </div>
+      </header>
+
+      <main className="grid">
+        <section className="panel speak">
+          <h1>What happened on the call?</h1>
+          <div className="mic-wrap">
+            <MicButton state={L.state} level={L.level} onClick={toggleMic} disabled={effectiveEngine === "none" || busy} />
+            <p className="status">{status}</p>
+            <p className="engine">
+              {effectiveEngine === "whisper" ? "Speech recognised on this computer (faster-whisper)" :
+                effectiveEngine === "browser" ? "Speech recognised by your browser" : ""}
+            </p>
+          </div>
+
+          {text && !typing && (
+            <div className="heard-block">
+              <div className="label-row"><span>You said</span>{analysis?.language && <span className="lang-tag">{LANG_LABEL[analysis.language]}</span>}</div>
+              <Transcript text={text} heard={analysis?.heard || []} />
+            </div>
+          )}
+
+          {typing ? (
+            <div className="typed">
+              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} placeholder="He said he was from…" />
+              <div className="actions">
+                <button className="btn btn-primary" onClick={() => { setTyping(false); finalize(text); }}>Check it</button>
+                <button className="link" onClick={() => setTyping(false)}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <button className="link" onClick={() => setTyping(true)}>Type it instead</button>
+          )}
+
+          <div className="examples">
+            <div className="label-row"><span>Or try an example</span></div>
+            {EXAMPLES.map((ex) => (
+              <button key={ex.title} className="example" onClick={() => { setText(ex.text); setTyping(false); finalize(ex.text, ex.lang); }}>
+                {ex.title}
+              </button>
+            ))}
+          </div>
+          {error && <p className="error">{error}</p>}
+        </section>
+
+        {reporting && analysis ? (
+          <ReportPanel text={text} lang={analysis.language} engine={effectiveEngine} onClose={() => setReporting(false)} />
+        ) : analysis && (analysis.heard.length > 0 || L.state === "idle") ? (
+          <ScriptView a={analysis} shared={shared} onShare={share} onReport={() => setReporting(true)} sharing={sharing} />
+        ) : (
+          <Network scripts={scripts} />
+        )}
+      </main>
+
+      <footer className="foot">
+        <span>{scripts.length} scripts known · {reportsToday} reports today</span>
+        <span>AAWAZ never records the call itself. You tell it what happened. Only anonymous step patterns are shared, and only if you choose to.</span>
+        <span>Lost money? Call <a href="tel:1930">1930</a> now.</span>
+      </footer>
+    </div>
+  );
+}

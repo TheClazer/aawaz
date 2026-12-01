@@ -1,0 +1,2 @@
+# Optional: on-device speech recognition (open source, runs on CPU)
+faster-whisper>=1.0
