@@ -1,0 +1,131 @@
+{
+  "authority": [
+    "He said he was a police officer",
+    "The caller claimed to be from the CBI",
+    "She said she was calling from customs at the airport",
+    "He introduced himself as an officer from the crime branch",
+    "usne bola wo cyber crime department se bol raha hai",
+    "wo khud ko inspector bata raha tha",
+    "उसने कहा कि वह पुलिस अधिकारी है",
+    "फोन करने वाले ने खुद को सीबीआई का अफसर बताया",
+    "ಅವನು ತಾನು ಪೊಲೀಸ್ ಅಧಿಕಾರಿ ಎಂದು ಹೇಳಿದ",
+    "ಕರೆ ಮಾಡಿದವನು ಕಸ್ಟಮ್ಸ್ ಇಲಾಖೆಯಿಂದ ಎಂದು ಹೇಳಿದ"
+  ],
+  "lure": [
+    "He said I had won a big prize in a lucky draw",
+    "They told me I was getting a refund of my money",
+    "The caller said my number won a car",
+    "usne kaha aapko cashback milega",
+    "बोला आपका लाखों का इनाम निकला है",
+    "कहा कि आपका रिफंड अटका हुआ है",
+    "ನಿಮಗೆ ದೊಡ್ಡ ಬಹುಮಾನ ಬಂದಿದೆ ಎಂದು ಹೇಳಿದರು"
+  ],
+  "problem": [
+    "He said a package with drugs was sent in my name",
+    "They said my Aadhaar was used to open a bank account for money laundering",
+    "The caller said there is a criminal case against me",
+    "He said my mobile number was used for illegal activity",
+    "usne kaha mere naam ka parcel pakda gaya hai jisme gair kaanooni saaman hai",
+    "बोला आपके आधार से गलत काम हुए हैं",
+    "उसने कहा कि आपके खिलाफ शिकायत आई है",
+    "ನಿಮ್ಮ ಹೆಸರಿನಲ್ಲಿ ಬಂದ ಪಾರ್ಸೆಲ್‌ನಲ್ಲಿ ಮಾದಕ ವಸ್ತು ಸಿಕ್ಕಿದೆ ಎಂದರು",
+    "ನಿಮ್ಮ ಆಧಾರ್ ಅನ್ನು ಕೆಟ್ಟ ಕೆಲಸಕ್ಕೆ ಬಳಸಲಾಗಿದೆ ಎಂದು ಹೇಳಿದರು"
+  ],
+  "threat": [
+    "He said they would come and take me to jail",
+    "The caller said I would be put behind bars today",
+    "They threatened to cut off my electricity tonight",
+    "He said my bank account would be frozen",
+    "bola aaj hi aapko utha le jayenge",
+    "धमकी दी कि आपको जेल हो जाएगी",
+    "कहा कि पुलिस आपको पकड़ने आ रही है",
+    "ನಿಮ್ಮನ್ನು ಜೈಲಿಗೆ ಹಾಕುತ್ತೇವೆ ಎಂದು ಹೆದರಿಸಿದರು",
+    "ಇಂದು ರಾತ್ರಿ ಕರೆಂಟ್ ತೆಗೆಯುತ್ತೇವೆ ಎಂದರು"
+  ],
+  "handoff": [
+    "Then another man came on the line saying he was his boss",
+    "He put me through to a higher officer",
+    "A second person took over the call claiming to be a senior",
+    "phir unhone kisi bade sahab ko phone de diya",
+    "फिर किसी दूसरे बड़े अधिकारी ने बात की",
+    "ನಂತರ ಇನ್ನೊಬ್ಬ ದೊಡ್ಡ ಅಧಿಕಾರಿ ಮಾತಾಡಿದರು"
+  ],
+  "isolation": [
+    "He told me not to discuss this with my family",
+    "They said I must not speak to anyone about the case",
+    "He said I should stay alone in a room and keep the phone on",
+    "usne bola ghar walon se baat mat karna",
+    "bola ye baat bahar nahi jaani chahiye",
+    "कहा घरवालों से इस बारे में बात मत करना",
+    "बोला फोन चालू रखो और किसी से मत मिलो",
+    "ಮನೆಯವರ ಜೊತೆ ಈ ವಿಷಯ ಮಾತಾಡಬಾರದು ಎಂದರು",
+    "ಈ ವಿಷಯ ಹೊರಗೆ ಹೋಗಬಾರದು ಎಂದು ಹೇಳಿದರು"
+  ],
+  "video": [
+    "He wanted me to keep the camera running the whole time",
+    "They made me sit in front of the phone camera",
+    "He said I was under arrest online and had to stay visible on screen",
+    "usne bola camera ke saamne baithe raho",
+    "कहा फोन का कैमरा चालू रखो और सामने बैठो",
+    "ಕ್ಯಾಮೆರಾ ಮುಂದೆ ಕುಳಿತುಕೊಳ್ಳಿ ಎಂದು ಹೇಳಿದರು",
+    "ವಿಡಿಯೋದಲ್ಲಿ ಇರಬೇಕು ಎಂದರು"
+  ],
+  "urgency": [
+    "He said I had to do it in the next half hour",
+    "They said there was no time and I must act now",
+    "bola abhi ke abhi karna padega",
+    "कहा कि समय बहुत कम है, अभी करना होगा",
+    "ಈಗಲೇ ಮಾಡಬೇಕು, ಸಮಯ ಇಲ್ಲ ಎಂದರು"
+  ],
+  "personal_info": [
+    "He asked me for my Aadhaar and PAN numbers",
+    "They wanted to know which bank I have accounts in and how much money",
+    "He asked me to tell him my card details",
+    "usne mere bank account ki details maangi",
+    "मेरे बैंक खाते और आधार की जानकारी मांगी",
+    "ನನ್ನ ಬ್ಯಾಂಕ್ ಖಾತೆ ಮತ್ತು ಆಧಾರ್ ವಿವರ ಕೇಳಿದರು"
+  ],
+  "remote_app": [
+    "He made me download an application on my phone",
+    "They asked me to give them access to my phone screen",
+    "He sent a link and asked me to install it",
+    "usne ek app daalne ko bola",
+    "मुझसे फोन में एक ऐप डलवाया",
+    "ಫೋನ್‌ನಲ್ಲಿ ಒಂದು ಆ್ಯಪ್ ಹಾಕಲು ಹೇಳಿದರು"
+  ],
+  "otp": [
+    "He asked me to read out the code that came on my phone",
+    "They wanted the six digit number I received by SMS",
+    "usne bola jo message mein number aaya wo batao",
+    "फोन पर आया कोड बताने को कहा",
+    "ಫೋನ್‌ಗೆ ಬಂದ ಕೋಡ್ ಹೇಳಲು ಹೇಳಿದರು"
+  ],
+  "payment": [
+    "He told me to move my savings into a government account for checking",
+    "They asked me to pay a fine to close the case",
+    "He wanted me to send money and said it would be returned",
+    "usne bola paisa is account mein daal do, baad mein wapas mil jayega",
+    "कहा कि अपनी जमा पूंजी जांच के लिए दूसरे खाते में डाल दो",
+    "मामला खत्म करने के लिए पैसे देने को कहा",
+    "ಪ್ರಕರಣ ಮುಗಿಸಲು ಹಣ ಕೊಡಬೇಕು ಎಂದರು",
+    "ನನ್ನ ಉಳಿತಾಯದ ಹಣವನ್ನು ಬೇರೆ ಖಾತೆಗೆ ಹಾಕಲು ಹೇಳಿದರು"
+  ],
+  "_none": [
+    "I got a call",
+    "Someone called me in the afternoon",
+    "A man called me today",
+    "मुझे एक कॉल आया",
+    "किसी ने मुझे फोन किया",
+    "ek aadmi ka phone aaya",
+    "ನನಗೆ ಒಂದು ಕರೆ ಬಂತು",
+    "ಯಾರೋ ಫೋನ್ ಮಾಡಿದರು",
+    "They said never share your OTP with anyone",
+    "The bank said my card has been dispatched",
+    "My son called to say he reached safely",
+    "The delivery will come by evening",
+    "The clinic called to confirm my appointment",
+    "He said he will call me tomorrow",
+    "बैंक ने कहा कभी किसी को ओटीपी मत बताना",
+    "ಬ್ಯಾಂಕ್ ನಿಂದ ಕಾರ್ಡ್ ಕಳುಹಿಸಲಾಗಿದೆ ಎಂದು ಹೇಳಿದರು"
+  ]
+}

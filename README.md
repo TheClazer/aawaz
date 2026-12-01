@@ -69,6 +69,7 @@ Rebuilding the interface after editing `frontend/src` (needs Node 18+): `cd fron
 |---|---|---|
 | `AAWAZ_WHISPER` | `on` | `off` uses the browser's speech recognition instead of on-device Whisper |
 | `AAWAZ_WHISPER_MODEL` | `small` | Any faster-whisper model size (`base`, `small`, `medium`) |
+| `AAWAZ_SEMANTIC` | `off` | `on` enables the experimental semantic layer (needs `requirements-semantic.txt`) |
 | `AAWAZ_DB` | `backend/aawaz.db` | Where scripts and anonymous reports are stored (SQLite) |
 
 No secret keys are required anywhere.
@@ -100,8 +101,9 @@ voice ──► speech to text ──► step extractor ──► script matcher
 | Voice activity detection | [Silero VAD](https://github.com/snakers4/silero-vad), bundled in faster-whisper | MIT |
 | API server | [FastAPI](https://github.com/fastapi/fastapi), [Uvicorn](https://github.com/encode/uvicorn) | MIT / BSD |
 | Interface | [React](https://github.com/facebook/react), [Vite](https://github.com/vitejs/vite) | MIT |
+| Experimental semantic layer | [fastembed](https://github.com/qdrant/fastembed) + [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) | Apache-2.0 |
 | Fonts | Newsreader, IBM Plex Sans, Noto Sans Devanagari, Noto Sans Kannada | OFL |
-| Evaluation data (planned) | [BothBosu/scam-dialogue](https://huggingface.co/datasets/BothBosu/scam-dialogue) | Apache-2.0 |
+| Evaluation data | [BothBosu/scam-dialogue](https://huggingface.co/datasets/BothBosu/scam-dialogue) | Apache-2.0 |
 
 ## Measured accuracy
 
@@ -113,12 +115,12 @@ Full method and reproduction steps: [docs/evaluation.md](docs/evaluation.md).
 | Hindi / English / Kannada retellings written by the team (36 cases, 12 genuine calls) | 36/36 classified correctly, 24/24 scams matched to the right script, 0 false alarms |
 | How early a script is recognised (`backend/tools/lead_time.py`) | 2-3 steps before the first ask for money, OTP, an app or ID in 4 of 5 scripts; the prize script asks for details at step 2, so there the warning comes at that step |
 
-False alarms found by adversarial testing (a bank saying "never share your OTP", buying a gift card, an office IT helpdesk) are covered by tests. Neither evaluation includes speech-recognition errors.
+Ordinary calls that adversarial testing first flagged by mistake (a bank saying "never share your OTP", buying a gift card, an office IT helpdesk) are covered by tests. Neither evaluation includes speech-recognition errors.
 
 ## Honest limits
 
 - AAWAZ never hears the call itself. Phones don't let apps capture call audio, and recording someone without consent is a legal problem. You describe the call.
-- The step extractor is rule-based so it runs with no keys and explains every decision. Unusual wording can be missed. A multilingual embedding model is the planned next layer.
+- The step extractor is rule-based so it runs with no keys and explains every decision. Unusual wording can be missed. An experimental semantic layer (multilingual MiniLM via fastembed, `pip install -r backend/requirements-semantic.txt`, `AAWAZ_SEMANTIC=on`) catches more paraphrases but raised false alarms from 4% to 22% on the public set, so it ships off.
 - Whisper's Kannada accuracy is weak. When Kannada is selected, AAWAZ uses the browser's recogniser if it's available (in Chrome, that sends audio to Google).
 - Spoken output uses the voices installed on the device. Many Windows machines have no Kannada voice, so the advice is shown as text there.
 - It matches a known pattern and tells you what that pattern usually does. It does not judge any individual caller's intent.

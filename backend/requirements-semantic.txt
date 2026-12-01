@@ -1,0 +1,3 @@
+# Optional: multilingual semantic step detection (open source, ONNX on CPU, no torch).
+# Downloads paraphrase-multilingual-MiniLM-L12-v2 (~470 MB) on first use.
+fastembed>=0.4

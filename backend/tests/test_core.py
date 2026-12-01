@@ -100,3 +100,23 @@ def test_drill_uses_learned_steps_and_judges_replies():
     j = drill.judge("payment", "ok I'll send it", "en")
     assert j["verdict"] == "comply" and j["end"] and "48,000" in j["cost"]
     assert drill.judge("handoff", "ji theek hai", "hi") == {**drill.judge("handoff", "ji theek hai", "hi"), "end": False}
+
+
+@pytest.mark.parametrize("text", [
+    "Our office IT helpdesk called, said they will remotely access my laptop tomorrow for the Windows update.",
+    "Our college IT department said they need access to your laptop to install the exam software.",
+    "My manager called and asked me to download the file from the shared drive and send the report.",
+    "I went to the shop to buy a gift card for my nephew's birthday.",
+    "ಬ್ಯಾಂಕ್ ನಿಂದ ಕರೆ ಬಂತು, ಯಾರಿಗೂ OTP ಹೇಳಬೇಡ ಎಂದು ಹೇಳಿದರು. ಬ್ಯಾಂಕ್ ಎಂದಿಗೂ OTP ಕೇಳುವುದಿಲ್ಲ.",
+    "Bank se call aaya tha, unhone bola ki kabhi bhi apna OTP kisi ko mat batana. Bas yeh reminder tha.",
+])
+def test_adversarial_genuine_calls_not_flagged(text):
+    assert analyze_text(text, None)["risk"] == "low"
+
+
+@pytest.mark.parametrize("text", [
+    "He said he's from Microsoft support, my computer is infected, asked me to give him remote access and then to buy gift cards and read the codes.",
+    "Caller from the bank said my account will be blocked and asked me to tell the OTP.",
+])
+def test_adversarial_scams_still_flagged(text):
+    assert analyze_text(text, None)["risk"] == "high"

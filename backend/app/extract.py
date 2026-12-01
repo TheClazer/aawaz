@@ -108,6 +108,15 @@ def extract(text: str) -> dict:
     # "officer" on its own after a handoff phrase shouldn't count as a new authority claim before it
     ordered = sorted(hits.values(), key=lambda h: h["start"])
 
+    # Optional: catch paraphrases the phrase rules miss (open multilingual sentence model).
+    from . import semantic
+    if semantic.available():
+        extra = semantic.find_steps(text, set(hits))
+        for h in extra:
+            hits[h["step"]] = h
+        if extra:
+            ordered = sorted(hits.values(), key=lambda h: h["start"])
+
     agency = next((name for p, name in lexicon.AGENCIES if re.search(p, text, re.IGNORECASE)), None)
     apps = [name for p, name in lexicon.APPS if re.search(p, text, re.IGNORECASE)]
     return {
